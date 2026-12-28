@@ -84,8 +84,10 @@ class _GasStationDetailPageState extends State<GasStationDetailPage> {
   static final NumberFormat _priceFormat = NumberFormat('0.000', 'fr_FR');
   static final NumberFormat _distanceFormat = NumberFormat('0.#', 'fr_FR');
 
-  /// Durée du trajet en voiture, inconnue tant qu'OSRM n'a pas répondu.
-  int? _routeMinutes;
+  /// Trajet en voiture, inconnu tant que le calcul n'a pas répondu.
+  RouteResult? _route;
+
+  int? get _routeMinutes => _route?.durationInMinutes.ceil();
 
   GasStation get _station => widget.station;
 
@@ -109,9 +111,7 @@ class _GasStationDetailPageState extends State<GasStationDetailPage> {
         return;
       }
 
-      setState(() {
-        _routeMinutes = route.durationInMinutes.ceil();
-      });
+      setState(() => _route = route);
     } catch (_) {
       return;
     }
@@ -152,8 +152,8 @@ class _GasStationDetailPageState extends State<GasStationDetailPage> {
 
   String get _accessLine {
     return [
-      '${_distanceFormat.format(_station.distanceInKm)} km',
-      if (_routeMinutes != null) '$_routeMinutes min',
+      '${_distanceFormat.format(_route?.distanceInKm ?? _station.distanceInKm)} km',
+      if (_routeMinutes != null) 'env. $_routeMinutes min sans bouchons',
       if (_station.isOpen24h)
         'ouvert 24h/24'
       else if (_station.closingTime != null)

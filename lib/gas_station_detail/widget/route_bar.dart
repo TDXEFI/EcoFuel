@@ -33,7 +33,7 @@ class RouteBar extends StatelessWidget {
               ),
             ),
             child: Text(
-              minutes != null ? 'Itinéraire · $minutes min' : 'Itinéraire',
+              minutes != null ? 'Itinéraire · env. $minutes min' : 'Itinéraire',
             ),
           ),
         ),

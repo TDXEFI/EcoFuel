@@ -45,9 +45,6 @@ Marker buildGasStationMarker({
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(color: markerColor, width: 2),
-                boxShadow: const [
-                  BoxShadow(blurRadius: 4, color: Colors.black26),
-                ],
               ),
               child: Text(
                 price == null ? '--' : '${price.toStringAsFixed(3)} €',

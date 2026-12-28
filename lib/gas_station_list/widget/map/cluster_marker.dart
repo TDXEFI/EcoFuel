@@ -37,9 +37,6 @@ Marker buildClusterMarker({
                 color: fill,
                 shape: BoxShape.circle,
                 border: Border.all(color: Colors.white, width: 3),
-                boxShadow: const [
-                  BoxShadow(blurRadius: 4, color: Colors.black26),
-                ],
               ),
               child: Text(
                 '${cluster.entries.length}',
@@ -65,9 +62,7 @@ Marker buildClusterMarker({
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(6),
-                    boxShadow: const [
-                      BoxShadow(blurRadius: 3, color: Colors.black26),
-                    ],
+                    border: Border.all(color: color),
                   ),
                   child: Text(
                     'dès ${price.toStringAsFixed(3)} €',

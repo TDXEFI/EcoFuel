@@ -1,24 +1,13 @@
-import 'package:latlong2/latlong.dart';
-
-/// Résultat d'un calcul d'itinéraire.
-///
-/// Il contient :
-/// - les points permettant de dessiner la route ;
-/// - la distance totale ;
-/// - la durée estimée.
+/// Distance et durée d'un trajet en voiture.
 class RouteResult {
   const RouteResult({
-    required this.points,
     required this.distanceInKm,
     required this.durationInMinutes,
   });
 
-  /// Liste des points constituant la route.
-  final List<LatLng> points;
-
-  /// Distance totale en kilomètres.
+  /// Par la route, donc plus que la distance à vol d'oiseau de la liste.
   final double distanceInKm;
 
-  /// Durée estimée en minutes.
+  /// Sans les embouteillages.
   final double durationInMinutes;
 }

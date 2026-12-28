@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:ecofuel/gas_station_list/enum/fuel_type.dart';
 import 'package:ecofuel/gas_station_list/model/gas_station.dart';
+import 'package:ecofuel/gas_station_list/widget/map/calm_tile_updates.dart';
 import 'package:ecofuel/gas_station_list/widget/map/cluster_marker.dart';
 import 'package:ecofuel/gas_station_list/widget/map/gas_station_marker.dart';
 import 'package:ecofuel/gas_station_list/widget/map/map_station_selection.dart';
@@ -53,26 +56,36 @@ class _GasStationMapLayersState extends State<GasStationMapLayers> {
   /// Esri ordonne ses tuiles ligne avant colonne.
   static const String _esriTile = 'MapServer/tile/{z}/{y}/{x}';
 
-  /// Pas de zoom en deçà duquel les groupes ne sont pas recalculés : un
-  /// pincement continu reconstruirait sinon la couche à chaque image.
+  /// Pas de zoom en deçà duquel les groupes ne sont pas recalculés.
   static const double _zoomStep = 0.5;
 
-  late double _zoom = widget.initialZoom;
+  /// Les groupes attendent la fin du pincement : les refaire en plein geste
+  /// figeait la carte sur un téléphone.
+  static const Duration _settleDelay = Duration(milliseconds: 140);
+
+  final TileUpdateTransformer _baseUpdates = calmTileUpdates();
+  final TileUpdateTransformer _labelUpdates = calmTileUpdates();
+
+  late final ValueNotifier<double> _zoom = ValueNotifier(widget.initialZoom);
+
+  Timer? _settling;
 
   void _onZoomChanged(double zoom) {
     final double stepped = (zoom / _zoomStep).floorToDouble() * _zoomStep;
 
-    if (stepped == _zoom) {
-      return;
-    }
+    _settling?.cancel();
 
-    // La carte signale ses mouvements pendant sa propre mise en page, où un
-    // setState est interdit : la mise à jour attend l'image suivante.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        setState(() => _zoom = stepped);
-      }
-    });
+    if (stepped != _zoom.value) {
+      _settling = Timer(_settleDelay, () => _zoom.value = stepped);
+    }
+  }
+
+  @override
+  void dispose() {
+    _settling?.cancel();
+    _zoom.dispose();
+
+    super.dispose();
   }
 
   /// Zoome sur les stations du groupe, qui se séparent alors.
@@ -91,11 +104,6 @@ class _GasStationMapLayersState extends State<GasStationMapLayers> {
 
   @override
   Widget build(BuildContext context) {
-    final List<StationCluster> clusters = StationClusterer.cluster(
-      widget.markerEntries,
-      zoom: _zoom,
-    );
-
     final String canvas = Theme.of(context).brightness == Brightness.dark
         ? 'Dark_Gray'
         : 'Light_Gray';
@@ -106,7 +114,14 @@ class _GasStationMapLayersState extends State<GasStationMapLayers> {
         initialCenter: widget.userPosition,
         initialZoom: widget.initialZoom,
         initialCameraFit: widget.initialCameraFit,
-        onMapReady: () => _onZoomChanged(widget.mapController.camera.zoom),
+        // Première carte : rien à attendre.
+        onMapReady: () => WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) {
+            _zoom.value =
+                (widget.mapController.camera.zoom / _zoomStep).floorToDouble() *
+                _zoomStep;
+          }
+        }),
         onPositionChanged: (camera, _) => _onZoomChanged(camera.zoom),
       ),
       children: [
@@ -122,39 +137,27 @@ class _GasStationMapLayersState extends State<GasStationMapLayers> {
         TileLayer(
           urlTemplate: '$_esriCanvas/World_${canvas}_Base/$_esriTile',
           maxNativeZoom: 16,
+          panBuffer: 0,
+          tileDisplay: const TileDisplay.instantaneous(),
+          tileUpdateTransformer: _baseUpdates,
           userAgentPackageName: 'com.example.ecofuel',
         ),
         TileLayer(
           urlTemplate: '$_esriCanvas/World_${canvas}_Reference/$_esriTile',
           maxNativeZoom: 16,
+          panBuffer: 0,
+          tileDisplay: const TileDisplay.instantaneous(),
+          tileUpdateTransformer: _labelUpdates,
           userAgentPackageName: 'com.example.ecofuel',
         ),
 
         // =============================
         // STATIONS + UTILISATEUR
         // =============================
-        MarkerLayer(
-          markers: [
-            _buildUserMarker(),
-
-            // Dessinés dans l'ordre reçu, les meilleurs prix en dernier donc
-            // au-dessus des autres.
-            for (final cluster in clusters.reversed)
-              cluster.isSingle
-                  ? buildGasStationMarker(
-                      context: context,
-                      station: cluster.best.station,
-                      fuel: widget.fuel,
-                      markerColor: cluster.best.color,
-                      onTap: () => widget.onStationTap(cluster.best.station),
-                    )
-                  : buildClusterMarker(
-                      cluster: cluster,
-                      fuel: widget.fuel,
-                      brightness: Theme.of(context).brightness,
-                      onTap: () => _zoomInto(cluster),
-                    ),
-          ],
+        ValueListenableBuilder<double>(
+          valueListenable: _zoom,
+          builder: (context, zoom, _) =>
+              MarkerLayer(markers: _buildMarkers(context, zoom)),
         ),
 
         // La licence des tuiles exige que le crédit reste visible : il suit
@@ -175,6 +178,36 @@ class _GasStationMapLayersState extends State<GasStationMapLayers> {
         ),
       ],
     );
+  }
+
+  List<Marker> _buildMarkers(BuildContext context, double zoom) {
+    final List<StationCluster> clusters = StationClusterer.cluster(
+      widget.markerEntries,
+      zoom: zoom,
+    );
+    final Brightness brightness = Theme.of(context).brightness;
+
+    return [
+      _buildUserMarker(),
+
+      // Dessinés dans l'ordre reçu, les meilleurs prix en dernier donc
+      // au-dessus des autres.
+      for (final cluster in clusters.reversed)
+        cluster.isSingle
+            ? buildGasStationMarker(
+                context: context,
+                station: cluster.best.station,
+                fuel: widget.fuel,
+                markerColor: cluster.best.color,
+                onTap: () => widget.onStationTap(cluster.best.station),
+              )
+            : buildClusterMarker(
+                cluster: cluster,
+                fuel: widget.fuel,
+                brightness: brightness,
+                onTap: () => _zoomInto(cluster),
+              ),
+    ];
   }
 
   /// Position de l'utilisateur.

@@ -78,7 +78,9 @@ void main() {
       expect(find.text('Intermarché'), findsOneWidget);
       expect(find.textContaining(', 44400 Rezé\n'), findsOneWidget);
       expect(
-        find.textContaining('1,2 km · 4 min · ouvert 24h/24'),
+        find.textContaining(
+          '1,4 km · env. 4 min sans bouchons · ouvert 24h/24',
+        ),
         findsOneWidget,
       );
     });
@@ -135,7 +137,7 @@ void main() {
 
       await pumpDetail(tester, directionsLauncher: launcher);
 
-      await tester.tap(find.text('Itinéraire · 4 min'));
+      await tester.tap(find.text('Itinéraire · env. 4 min'));
       await tester.pumpAndSettle();
 
       expect(launcher.openedStations, [station]);
@@ -148,7 +150,7 @@ void main() {
         directionsLauncher: _FakeDirectionsLauncher(opens: false),
       );
 
-      await tester.tap(find.text('Itinéraire · 4 min'));
+      await tester.tap(find.text('Itinéraire · env. 4 min'));
       await tester.pump();
 
       expect(find.text('Impossible d\'ouvrir Google Maps.'), findsOneWidget);
@@ -192,11 +194,8 @@ class _FakeRouteService implements RouteService {
     required UserCoordinates start,
     required double destinationLatitude,
     required double destinationLongitude,
-  }) async => RouteResult(
-    points: const [],
-    distanceInKm: 1.4,
-    durationInMinutes: minutes.toDouble(),
-  );
+  }) async =>
+      RouteResult(distanceInKm: 1.4, durationInMinutes: minutes.toDouble());
 }
 
 class _FailingRouteService implements RouteService {
