@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 
 /// Position de l'utilisateur, volontairement découplée de `Position` du paquet
@@ -16,20 +17,53 @@ abstract interface class UserLocator {
 }
 
 /// Implémentation réelle : demande la permission puis interroge le GPS.
+///
+/// Sans limite, un navigateur qui ne trouve pas la position laisserait
+/// l'écran chercher sans fin. Les limites sont posées ici : sur le web, le
+/// paquet geolocator convertit mal `timeLimit` et attendrait mille fois plus.
 class GeolocatorUserLocator implements UserLocator {
   const GeolocatorUserLocator();
 
-  static const LocationSettings _locationSettings = LocationSettings(
-    accuracy: LocationAccuracy.high,
-    distanceFilter: 100,
-  );
+  static const Duration _preciseLimit = Duration(seconds: 8);
+
+  /// Le temps de répondre à la demande d'autorisation du navigateur.
+  static const Duration _firstAnswerLimit = Duration(seconds: 20);
+
+  static const Duration _approximateLimit = Duration(seconds: 12);
+
+  static const String _refused =
+      'La position a été refusée. Autorisez-la dans les réglages, ou cherchez '
+      'une ville.';
 
   @override
   Future<UserCoordinates> currentCoordinates() async {
-    final serviceEnabled = await Geolocator.isLocationServiceEnabled();
+    final bool isFirstTime = await _prepare();
 
-    if (!serviceEnabled) {
-      throw Exception('La localisation est désactivée.');
+    final Position position = await _locate(
+      isFirstTime ? _firstAnswerLimit : _preciseLimit,
+    );
+
+    return UserCoordinates(
+      latitude: position.latitude,
+      longitude: position.longitude,
+    );
+  }
+
+  /// Vérifie la permission ; vrai quand le navigateur va encore la demander.
+  Future<bool> _prepare() async {
+    if (kIsWeb) {
+      // Le navigateur pose la question lui-même en cherchant la position.
+      try {
+        return await Geolocator.checkPermission() == LocationPermission.denied;
+      } catch (_) {
+        return true;
+      }
+    }
+
+    if (!await Geolocator.isLocationServiceEnabled()) {
+      throw Exception(
+        'La localisation est désactivée. Activez-la, ou cherchez une ville.',
+      );
     }
 
     var permission = await Geolocator.checkPermission();
@@ -38,23 +72,48 @@ class GeolocatorUserLocator implements UserLocator {
       permission = await Geolocator.requestPermission();
     }
 
-    if (permission == LocationPermission.denied) {
-      throw Exception('La permission GPS a été refusée.');
+    if (permission == LocationPermission.denied ||
+        permission == LocationPermission.deniedForever) {
+      throw Exception(_refused);
     }
 
-    if (permission == LocationPermission.deniedForever) {
-      throw Exception('La permission GPS est définitivement refusée.');
-    }
-
-    final position = await Geolocator.getCurrentPosition(
-      locationSettings: _locationSettings,
-    );
-
-    return UserCoordinates(
-      latitude: position.latitude,
-      longitude: position.longitude,
-    );
+    return false;
   }
+
+  /// Le GPS d'abord ; en intérieur il peut se taire, la position approchée
+  /// du réseau suffit alors largement pour chercher une station.
+  Future<Position> _locate(Duration preciseLimit) async {
+    try {
+      return await _ask(LocationAccuracy.high).timeout(preciseLimit);
+    } on PermissionDeniedException {
+      throw Exception(_refused);
+    } catch (_) {
+      return _approximate();
+    }
+  }
+
+  Future<Position> _approximate() async {
+    try {
+      return await _ask(LocationAccuracy.low).timeout(_approximateLimit);
+    } on PermissionDeniedException {
+      throw Exception(_refused);
+    } catch (_) {
+      final Position? last = kIsWeb
+          ? null
+          : await Geolocator.getLastKnownPosition();
+
+      return last ??
+          (throw Exception(
+            'Votre position reste introuvable. Vérifiez que la localisation '
+            'est activée, ou cherchez une ville.',
+          ));
+    }
+  }
+
+  static Future<Position> _ask(LocationAccuracy accuracy) =>
+      Geolocator.getCurrentPosition(
+        locationSettings: LocationSettings(accuracy: accuracy),
+      );
 }
 
 /// Position figée : développer sur une machine sans GPS fiable (PC de bureau,

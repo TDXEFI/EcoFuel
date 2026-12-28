@@ -8,12 +8,16 @@ class MessageState extends StatelessWidget {
     required this.message,
     required this.onRetry,
     this.iconColor,
+    this.onSearchPlace,
   });
 
   final IconData icon;
   final String message;
   final VoidCallback onRetry;
   final Color? iconColor;
+
+  /// Propose de chercher une ville : la seule issue quand la position manque.
+  final VoidCallback? onSearchPlace;
 
   @override
   Widget build(BuildContext context) {
@@ -39,6 +43,14 @@ class MessageState extends StatelessWidget {
             icon: const Icon(Icons.refresh),
             label: const Text('Réessayer'),
           ),
+          if (onSearchPlace != null) ...[
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              onPressed: onSearchPlace,
+              icon: const Icon(Icons.search),
+              label: const Text('Chercher une ville'),
+            ),
+          ],
         ],
       ),
     );

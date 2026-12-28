@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:ecofuel/gas_station_list/enum/travel_time.dart';
 import 'package:ecofuel/gas_station_list/model/gas_station.dart';
 import 'package:ecofuel/gas_station_list/service/gas_station_service.dart';
@@ -22,6 +24,10 @@ class NearbyStations extends ChangeNotifier {
   /// carte y pose son repère et la fiche en part pour l'itinéraire.
   UserCoordinates? userCoordinates;
 
+  /// D'où partent distances et itinéraires : à défaut de position connue, le
+  /// lieu cherché.
+  UserCoordinates? get origin => userCoordinates ?? place?.coordinates;
+
   TravelTime travelTime = TravelTime.fifteenMinutes;
 
   /// Lieu cherché à la place de la position de l'utilisateur ; `null` autour
@@ -37,12 +43,23 @@ class NearbyStations extends ChangeNotifier {
 
   bool _isDisposed = false;
 
+  /// Numéro du dernier chargement : une réponse plus ancienne, arrivée après,
+  /// ne doit pas remplacer celle du lieu choisi entre-temps.
+  int _lastLoad = 0;
+
   /// Charge la position puis les stations.
   ///
   /// Un rafraîchissement [silent] n'affiche ni indicateur ni erreur : il part
   /// tout seul chaque minute, et remplacer la liste par un tourniquet ou un
   /// message d'échec serait pire que garder les dernières données connues.
   Future<void> load({bool silent = false}) async {
+    if (silent && isLoading) {
+      return;
+    }
+
+    final int current = ++_lastLoad;
+    final SearchPlace? target = place;
+
     if (!silent) {
       isLoading = true;
       errorMessage = null;
@@ -50,30 +67,54 @@ class NearbyStations extends ChangeNotifier {
     }
 
     try {
-      final UserCoordinates coordinates = await _service.currentCoordinates();
+      // Autour d'un lieu choisi, les prix n'attendent pas la position.
+      final UserCoordinates? coordinates = target == null
+          ? await _service.currentCoordinates()
+          : null;
+
+      if (target != null) {
+        unawaited(_locateInBackground());
+      }
 
       final List<GasStation> loaded = await _service.fetchNearbyStations(
         travelTime: travelTime,
-        coordinates: place?.coordinates ?? coordinates,
+        coordinates: target?.coordinates ?? coordinates,
       );
 
-      userCoordinates = coordinates;
+      if (current != _lastLoad) {
+        return;
+      }
+
+      userCoordinates = coordinates ?? userCoordinates;
       stations = loaded;
       lastUpdatedAt = DateTime.now();
       errorMessage = null;
     } catch (error) {
       // Un échec de fond ne doit rien casser à l'écran : la liste précédente
       // reste affichée jusqu'au prochain passage.
-      if (!silent) {
+      if (!silent && current == _lastLoad) {
         stations = const [];
         errorMessage = error.toString().replaceFirst('Exception: ', '');
       }
     } finally {
-      if (!silent) {
-        isLoading = false;
-      }
+      if (current == _lastLoad) {
+        if (!silent) {
+          isLoading = false;
+        }
 
+        _notify();
+      }
+    }
+  }
+
+  /// Le repère de l'utilisateur se pose dès que sa position arrive ; sans
+  /// elle, la recherche autour du lieu choisi reste entière.
+  Future<void> _locateInBackground() async {
+    try {
+      userCoordinates = await _service.currentCoordinates();
       _notify();
+    } catch (error) {
+      debugPrint('Position indisponible : $error');
     }
   }
 

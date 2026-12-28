@@ -34,8 +34,10 @@ class GasStationMapBackground extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final UserCoordinates? coordinates = userCoordinates;
+    final UserCoordinates? coordinates = userCoordinates ?? searchCenter;
 
+    // Position introuvable : le lieu cherché en tient lieu.
+    //
     // Seul le premier chargement n'a pas encore de position : un échec
     // remplace tout l'écran par son message, et les suivants gardent la
     // dernière position connue.

@@ -190,7 +190,7 @@ class _GasStationListPageState extends State<GasStationListPage> {
 
   /// Ouvre la fiche d'une station.
   void _openDetail(GasStation station, {required bool isCheapest}) {
-    final UserCoordinates? coordinates = _nearby.userCoordinates;
+    final UserCoordinates? coordinates = _nearby.origin;
 
     if (coordinates == null) {
       return;
@@ -207,7 +207,7 @@ class _GasStationListPageState extends State<GasStationListPage> {
   }
 
   void _openFavorites() {
-    final UserCoordinates? coordinates = _nearby.userCoordinates;
+    final UserCoordinates? coordinates = _nearby.origin;
 
     if (coordinates == null) {
       return;
@@ -250,6 +250,7 @@ class _GasStationListPageState extends State<GasStationListPage> {
                 iconColor: Theme.of(context).colorScheme.error,
                 message: errorMessage,
                 onRetry: _nearby.load,
+                onSearchPlace: _choosePlace,
               )
             : MapListSheet(
                 floatsOnMap: !_nearby.isLoading && groups.isNotEmpty,
