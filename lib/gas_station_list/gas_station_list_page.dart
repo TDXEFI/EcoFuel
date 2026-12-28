@@ -8,6 +8,7 @@ import 'package:ecofuel/gas_station_list/model/brand_filter.dart';
 import 'package:ecofuel/gas_station_list/model/gas_station.dart';
 import 'package:ecofuel/gas_station_list/model/gas_station_group.dart';
 import 'package:ecofuel/gas_station_list/model/nearby_stations.dart';
+import 'package:ecofuel/gas_station_list/model/price_filter.dart';
 import 'package:ecofuel/gas_station_list/service/gas_station_service.dart';
 import 'package:ecofuel/gas_station_list/service/lifecycle_refresher.dart';
 import 'package:ecofuel/gas_station_list/service/user_locator.dart';
@@ -73,6 +74,9 @@ class _GasStationListPageState extends State<GasStationListPage> {
   /// Enseigne retenue ; `null`, toutes passent.
   String? _selectedBrand;
 
+  /// Prix à ne pas atteindre, en centimes ; `null`, tous passent.
+  int? _maxPriceInCents;
+
   late final LifecycleRefresher _refresher = LifecycleRefresher(
     interval: _refreshInterval,
     onRefresh: () => _nearby.load(silent: true),
@@ -109,7 +113,7 @@ class _GasStationListPageState extends State<GasStationListPage> {
   }
 
   void _search(UserPreferences preferences) {
-    setState(() => _selectedFuel = preferences.fuel);
+    setState(() => _selectFuel(preferences.fuel));
     _nearby.travelTime = preferences.travelTime;
     _nearby.load();
   }
@@ -149,7 +153,11 @@ class _GasStationListPageState extends State<GasStationListPage> {
       .toList();
 
   List<GasStationGroup> get _visibleGroups => GasStationGrouper.forDisplay(
-    BrandFilter.apply(_nearby.stations, _selectedBrand),
+    PriceFilter.apply(
+      BrandFilter.apply(_nearby.stations, _selectedBrand),
+      fuel: _selectedFuel,
+      limitInCents: _maxPriceInCents,
+    ),
     fuel: _selectedFuel,
     sortCriterion: _sortCriterion,
   );
@@ -158,7 +166,31 @@ class _GasStationListPageState extends State<GasStationListPage> {
       ? 'Recherche…'
       : '$count station${count > 1 ? 's' : ''}';
 
-  void _onFuelChanged(FuelType fuel) => setState(() => _selectedFuel = fuel);
+  void _onFuelChanged(FuelType fuel) => setState(() => _selectFuel(fuel));
+
+  /// Un prix maximum ne vaut que pour son carburant : 2 € laisserait passer
+  /// tout l'E85.
+  void _selectFuel(FuelType fuel) {
+    if (fuel != _selectedFuel) {
+      _maxPriceInCents = null;
+    }
+
+    _selectedFuel = fuel;
+  }
+
+  PriceFilterChoice get _priceFilter {
+    final List<GasStation> offered = BrandFilter.apply(
+      _offeringStations,
+      _selectedBrand,
+    );
+
+    return PriceFilterChoice(
+      limits: PriceFilter.limitsFor(offered, _selectedFuel),
+      total: offered.length,
+      selected: _maxPriceInCents,
+      onChanged: (cents) => setState(() => _maxPriceInCents = cents),
+    );
+  }
 
   /// Changement Prix / Distance : inutile de refaire un appel API.
   void _onSortChanged(GasStationSortCriterion criterion) =>
@@ -179,7 +211,7 @@ class _GasStationListPageState extends State<GasStationListPage> {
     );
 
     if (search != null && mounted) {
-      setState(() => _selectedFuel = search.fuel);
+      setState(() => _selectFuel(search.fuel));
 
       await _nearby.searchAround(
         search.place,
@@ -266,6 +298,7 @@ class _GasStationListPageState extends State<GasStationListPage> {
                   brands: brands,
                   selectedBrand: _selectedBrand,
                   onBrandChanged: _onBrandChanged,
+                  priceFilter: _priceFilter,
                   placeName: _nearby.place?.name,
                   onPlaceTap: _choosePlace,
                 ),
@@ -284,6 +317,7 @@ class _GasStationListPageState extends State<GasStationListPage> {
                   brands: brands,
                   selectedBrand: _selectedBrand,
                   onBrandChanged: _onBrandChanged,
+                  priceFilter: _priceFilter,
                 ),
                 // La carte place un repère par point de distribution : le
                 // regroupement est une commodité de lecture propre à la
@@ -307,6 +341,7 @@ class _GasStationListPageState extends State<GasStationListPage> {
                   secondFuel: preferences.companionOf(_selectedFuel),
                   travelTime: _nearby.travelTime,
                   peekKey: peekKey,
+                  maxPriceInCents: _maxPriceInCents,
                   updatedAt: _nearby.lastUpdatedAt,
                   onRetry: _nearby.load,
                   onStationTap: _openDetail,

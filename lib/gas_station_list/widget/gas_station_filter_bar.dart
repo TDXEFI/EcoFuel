@@ -1,7 +1,9 @@
 import 'package:ecofuel/gas_station_list/enum/fuel_type.dart';
 import 'package:ecofuel/gas_station_list/enum/gas_station_sort_criterion.dart';
 import 'package:ecofuel/gas_station_list/model/brand_filter.dart';
+import 'package:ecofuel/gas_station_list/model/price_filter.dart';
 import 'package:ecofuel/gas_station_list/widget/brand_menu_button.dart';
+import 'package:ecofuel/gas_station_list/widget/price_menu_button.dart';
 import 'package:ecofuel/gas_station_list/widget/filter_pill.dart';
 import 'package:ecofuel/gas_station_list/widget/fuel_selector.dart';
 import 'package:ecofuel/theme/app_colors.dart';
@@ -21,6 +23,7 @@ class GasStationFilterBar extends StatelessWidget {
     required this.brands,
     required this.onBrandChanged,
     this.selectedBrand,
+    this.priceFilter,
   });
 
   static const double _rowGap = 14;
@@ -32,6 +35,7 @@ class GasStationFilterBar extends StatelessWidget {
   final List<BrandCount> brands;
   final String? selectedBrand;
   final ValueChanged<String?> onBrandChanged;
+  final PriceFilterChoice? priceFilter;
 
   @override
   Widget build(BuildContext context) {
@@ -44,12 +48,25 @@ class GasStationFilterBar extends StatelessWidget {
         _SortPills(
           selected: sortCriterion,
           onSelected: onSortChanged,
-          trailing: BrandMenuButton(
-            brands: brands,
-            selectedBrand: selectedBrand,
-            onBrandChanged: onBrandChanged,
-            child: _BrandPill(selectedBrand: selectedBrand),
-          ),
+          trailing: [
+            if (priceFilter case final PriceFilterChoice choice)
+              PriceMenuButton(
+                choice: choice,
+                child: _MenuPill(
+                  label: PriceMenuButton.labelOf(choice),
+                  isSelected: choice.selected != null,
+                ),
+              ),
+            BrandMenuButton(
+              brands: brands,
+              selectedBrand: selectedBrand,
+              onBrandChanged: onBrandChanged,
+              child: _MenuPill(
+                label: selectedBrand ?? BrandFilter.allBrands,
+                isSelected: selectedBrand != null,
+              ),
+            ),
+          ],
         ),
       ],
     );
@@ -74,8 +91,8 @@ class _SortPills extends StatelessWidget {
   final GasStationSortCriterion selected;
   final ValueChanged<GasStationSortCriterion> onSelected;
 
-  /// Pastille posée après les critères de tri : celle de la marque.
-  final Widget trailing;
+  /// Pastilles posées après les critères de tri : le prix et la marque.
+  final List<Widget> trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -91,22 +108,22 @@ class _SortPills extends StatelessWidget {
           foreground: context.colors.onSurfaceSubtle,
           onTap: () => onSelected(selected.withDistanceToggled),
         ),
-        trailing,
+        ...trailing,
       ],
     );
   }
 }
 
-/// Pastille de la marque, au gabarit des pastilles de tri. Le menu qui
+/// Pastille d'un menu, au gabarit des pastilles de tri. Le menu qui
 /// l'entoure capte le tap : elle ne fait que se dessiner.
-class _BrandPill extends StatelessWidget {
-  const _BrandPill({required this.selectedBrand});
+class _MenuPill extends StatelessWidget {
+  const _MenuPill({required this.label, required this.isSelected});
 
-  final String? selectedBrand;
+  final String label;
+  final bool isSelected;
 
   @override
   Widget build(BuildContext context) {
-    final bool isSelected = selectedBrand != null;
     final Color foreground = isSelected
         ? context.colors.onSelected
         : context.colors.onSurfaceSubtle;
@@ -124,7 +141,7 @@ class _BrandPill extends StatelessWidget {
         spacing: 2,
         children: [
           Text(
-            selectedBrand ?? BrandFilter.allBrands,
+            label,
             maxLines: 1,
             style: TextStyle(
               fontSize: 13,

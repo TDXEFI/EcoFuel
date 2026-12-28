@@ -2,8 +2,10 @@ import 'package:ecofuel/gas_station_list/enum/fuel_type.dart';
 import 'package:ecofuel/gas_station_list/enum/gas_station_sort_criterion.dart';
 import 'package:ecofuel/gas_station_list/enum/travel_time.dart';
 import 'package:ecofuel/gas_station_list/model/brand_filter.dart';
+import 'package:ecofuel/gas_station_list/model/price_filter.dart';
 import 'package:ecofuel/gas_station_list/widget/brand_menu_button.dart';
 import 'package:ecofuel/gas_station_list/widget/map/map_location_pill.dart';
+import 'package:ecofuel/gas_station_list/widget/price_menu_button.dart';
 import 'package:ecofuel/gas_station_list/widget/travel_time_button.dart';
 import 'package:ecofuel/theme/app_colors.dart';
 import 'package:flutter/material.dart';
@@ -29,6 +31,7 @@ class GasStationMapHeader extends StatelessWidget {
     required this.brands,
     required this.onBrandChanged,
     this.selectedBrand,
+    this.priceFilter,
     this.placeName,
     this.onPlaceCleared,
   });
@@ -48,6 +51,9 @@ class GasStationMapHeader extends StatelessWidget {
   final List<BrandCount> brands;
   final String? selectedBrand;
   final ValueChanged<String?> onBrandChanged;
+
+  /// Prix maximum ; absent, la pastille n'est pas montrée.
+  final PriceFilterChoice? priceFilter;
 
   /// Lieu cherché ; `null` autour de l'utilisateur.
   final String? placeName;
@@ -93,6 +99,21 @@ class GasStationMapHeader extends StatelessWidget {
               spacing: _chipGap,
               children: [
                 _FuelChip(selected: selectedFuel, onSelected: onFuelChanged),
+                if (priceFilter case final PriceFilterChoice choice)
+                  PriceMenuButton(
+                    choice: choice,
+                    child: _Chip(
+                      isSelected: choice.selected != null,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        spacing: 2,
+                        children: [
+                          Text(PriceMenuButton.labelOf(choice)),
+                          const Icon(Icons.expand_more, size: 16),
+                        ],
+                      ),
+                    ),
+                  ),
                 BrandMenuButton(
                   brands: brands,
                   selectedBrand: selectedBrand,

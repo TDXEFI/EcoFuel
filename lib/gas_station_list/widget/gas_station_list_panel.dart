@@ -2,6 +2,7 @@ import 'package:ecofuel/gas_station_list/enum/fuel_type.dart';
 import 'package:ecofuel/gas_station_list/enum/gas_station_sort_criterion.dart';
 import 'package:ecofuel/gas_station_list/enum/travel_time.dart';
 import 'package:ecofuel/gas_station_list/model/brand_filter.dart';
+import 'package:ecofuel/gas_station_list/model/price_filter.dart';
 import 'package:ecofuel/gas_station_list/widget/gas_station_filter_bar.dart';
 import 'package:ecofuel/gas_station_list/widget/gas_station_list_header.dart';
 import 'package:ecofuel/theme/app_colors.dart';
@@ -22,6 +23,7 @@ class GasStationListPanel extends StatelessWidget {
     required this.brands,
     required this.onBrandChanged,
     this.selectedBrand,
+    this.priceFilter,
     this.placeName,
     this.onPlaceTap,
   });
@@ -41,6 +43,7 @@ class GasStationListPanel extends StatelessWidget {
   final List<BrandCount> brands;
   final String? selectedBrand;
   final ValueChanged<String?> onBrandChanged;
+  final PriceFilterChoice? priceFilter;
   final String? placeName;
   final VoidCallback? onPlaceTap;
 
@@ -68,6 +71,7 @@ class GasStationListPanel extends StatelessWidget {
             brands: brands,
             selectedBrand: selectedBrand,
             onBrandChanged: onBrandChanged,
+            priceFilter: priceFilter,
           ),
         ],
       ),

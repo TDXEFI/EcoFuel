@@ -2,6 +2,7 @@ import 'package:ecofuel/gas_station_list/enum/fuel_type.dart';
 import 'package:ecofuel/gas_station_list/enum/travel_time.dart';
 import 'package:ecofuel/gas_station_list/model/gas_station.dart';
 import 'package:ecofuel/gas_station_list/model/gas_station_group.dart';
+import 'package:ecofuel/gas_station_list/model/price_filter.dart';
 import 'package:ecofuel/gas_station_list/widget/gas_station_card_list.dart';
 import 'package:ecofuel/gas_station_list/widget/message_state.dart';
 import 'package:flutter/material.dart';
@@ -25,6 +26,7 @@ class StationSheetContent extends StatelessWidget {
     this.favoriteIds = const {},
     this.onFavoriteTap,
     this.secondFuel,
+    this.maxPriceInCents,
   });
 
   static const double _loadingHeight = 120;
@@ -33,6 +35,9 @@ class StationSheetContent extends StatelessWidget {
   final List<GasStationGroup> groups;
   final FuelType fuel;
   final FuelType? secondFuel;
+
+  /// Prix maximum choisi, rappelé quand il ne laisse aucune station.
+  final int? maxPriceInCents;
   final TravelTime travelTime;
   final Key peekKey;
   final VoidCallback onRetry;
@@ -40,6 +45,11 @@ class StationSheetContent extends StatelessWidget {
   final DateTime? updatedAt;
   final Set<String> favoriteIds;
   final ValueChanged<GasStation>? onFavoriteTap;
+
+  String get _priceText => switch (maxPriceInCents) {
+    null => '',
+    final int cents => 'sous ${PriceFilter.format(cents)} ',
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -61,6 +71,7 @@ class StationSheetContent extends StatelessWidget {
             icon: Icons.local_gas_station_outlined,
             message:
                 'Aucune station proposant du ${fuel.label} '
+                '$_priceText'
                 'à moins de ${travelTime.label}.',
             onRetry: onRetry,
           ),
