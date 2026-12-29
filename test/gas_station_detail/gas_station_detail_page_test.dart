@@ -48,6 +48,8 @@ void main() {
     RouteService routeService = const _FakeRouteService(minutes: 4),
     bool isCheapest = true,
     DirectionsLauncher directionsLauncher = const DirectionsLauncher(),
+    UserCoordinates? known = coordinates,
+    Future<UserCoordinates> Function()? locate,
   }) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -55,7 +57,8 @@ void main() {
           station: station,
           fuel: FuelType.e10,
           travelTime: TravelTime.tenMinutes,
-          userCoordinates: coordinates,
+          userCoordinates: known,
+          locate: locate,
           isCheapest: isCheapest,
           routeService: routeService,
           directionsLauncher: directionsLauncher,
@@ -130,6 +133,68 @@ void main() {
       await pumpDetail(tester, routeService: const _FailingRouteService());
 
       expect(find.text('Itinéraire'), findsOneWidget);
+    });
+
+    testWidgets('part de la position du moment, pas de celle de la liste', (
+      tester,
+    ) async {
+      final routes = _RecordingRouteService();
+
+      await pumpDetail(
+        tester,
+        routeService: routes,
+        locate: () async =>
+            const UserCoordinates(latitude: 47.19, longitude: -1.55),
+      );
+
+      expect(routes.starts.single.latitude, 47.19);
+    });
+
+    testWidgets('garde la dernière position si la nouvelle manque', (
+      tester,
+    ) async {
+      final routes = _RecordingRouteService();
+
+      await pumpDetail(
+        tester,
+        routeService: routes,
+        locate: () async => throw Exception('refusée'),
+      );
+
+      expect(routes.starts, [coordinates]);
+    });
+
+    testWidgets('ne donne aucune durée depuis une position inconnue ou vague', (
+      tester,
+    ) async {
+      final routes = _RecordingRouteService();
+
+      await pumpDetail(
+        tester,
+        routeService: routes,
+        known: null,
+        locate: () async => throw Exception('refusée'),
+      );
+
+      expect(find.text('Itinéraire'), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox());
+      await pumpDetail(
+        tester,
+        routeService: routes,
+        locate: () async => const UserCoordinates(
+          latitude: 47.19,
+          longitude: -1.55,
+          accuracyInMeters: 2000,
+        ),
+      );
+
+      expect(find.text('Itinéraire'), findsOneWidget);
+      expect(
+        find.textContaining('position trop approximative'),
+        findsOneWidget,
+      );
+      expect(routes.starts, isEmpty);
     });
 
     testWidgets('ouvre l\'itinéraire dans Google Maps', (tester) async {
@@ -207,4 +272,21 @@ class _FailingRouteService implements RouteService {
     required double destinationLatitude,
     required double destinationLongitude,
   }) async => throw Exception('Aucun itinéraire disponible.');
+}
+
+class _RecordingRouteService extends RouteService {
+  _RecordingRouteService();
+
+  final List<UserCoordinates> starts = [];
+
+  @override
+  Future<RouteResult> fetchRoute({
+    required UserCoordinates start,
+    required double destinationLatitude,
+    required double destinationLongitude,
+  }) async {
+    starts.add(start);
+
+    return const RouteResult(distanceInKm: 1, durationInMinutes: 3);
+  }
 }

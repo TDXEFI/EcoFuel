@@ -222,18 +222,13 @@ class _GasStationListPageState extends State<GasStationListPage> {
 
   /// Ouvre la fiche d'une station.
   void _openDetail(GasStation station, {required bool isCheapest}) {
-    final UserCoordinates? coordinates = _nearby.origin;
-
-    if (coordinates == null) {
-      return;
-    }
-
     GasStationDetailPage.open(
       context,
       station: station,
       fuel: _selectedFuel,
       travelTime: _nearby.travelTime,
-      userCoordinates: coordinates,
+      userCoordinates: _nearby.userCoordinates,
+      locate: widget.service.currentCoordinates,
       isCheapest: isCheapest,
     );
   }
@@ -252,6 +247,7 @@ class _GasStationListPageState extends State<GasStationListPage> {
       fuel: _selectedFuel,
       travelTime: _nearby.travelTime,
       userCoordinates: coordinates,
+      lastPosition: _nearby.userCoordinates,
       secondFuelOf: _preferences.current?.companionOf,
     );
   }
@@ -328,6 +324,7 @@ class _GasStationListPageState extends State<GasStationListPage> {
                       fuel: _selectedFuel,
                       travelTime: _nearby.travelTime,
                       userCoordinates: _nearby.userCoordinates,
+                      locate: widget.service.currentCoordinates,
                       searchCenter: _nearby.place?.coordinates,
                       coveredInsets: coveredInsets,
                       framingInsets: framingInsets,

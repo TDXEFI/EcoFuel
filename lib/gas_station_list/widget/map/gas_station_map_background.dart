@@ -17,6 +17,7 @@ class GasStationMapBackground extends StatelessWidget {
     required this.coveredInsets,
     required this.framingInsets,
     this.userCoordinates,
+    this.locate,
     this.searchCenter,
     this.onFavoritesTap,
     this.onPreferencesTap,
@@ -28,6 +29,9 @@ class GasStationMapBackground extends StatelessWidget {
   final ValueListenable<EdgeInsets> coveredInsets;
   final EdgeInsets framingInsets;
   final UserCoordinates? userCoordinates;
+
+  /// Redemande la position à l'ouverture d'une fiche.
+  final Future<UserCoordinates> Function()? locate;
   final UserCoordinates? searchCenter;
   final VoidCallback? onFavoritesTap;
   final VoidCallback? onPreferencesTap;
@@ -49,6 +53,8 @@ class GasStationMapBackground extends StatelessWidget {
       stations: stations,
       fuel: fuel,
       userCoordinates: coordinates,
+      lastPosition: userCoordinates,
+      locate: locate,
       searchCenter: searchCenter,
       travelTime: travelTime,
       coveredInsets: coveredInsets,

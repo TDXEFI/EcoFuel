@@ -4,10 +4,23 @@ import 'package:geolocator/geolocator.dart';
 /// Position de l'utilisateur, volontairement découplée de `Position` du paquet
 /// geolocator pour que la couche service reste testable sans plugin natif.
 class UserCoordinates {
-  const UserCoordinates({required this.latitude, required this.longitude});
+  const UserCoordinates({
+    required this.latitude,
+    required this.longitude,
+    this.accuracyInMeters,
+  });
+
+  /// Au-delà, un trajet court peut être faux de plusieurs minutes. Android
+  /// ne donne qu'à 2 ou 3 km près quand la position exacte est refusée.
+  static const double _roughBeyondInMeters = 500;
 
   final double latitude;
   final double longitude;
+
+  /// Marge d'erreur annoncée par l'appareil, `null` si inconnue.
+  final double? accuracyInMeters;
+
+  bool get isRough => (accuracyInMeters ?? 0) > _roughBeyondInMeters;
 }
 
 /// Source de la position de l'utilisateur. [GeolocatorUserLocator] interroge le
@@ -46,6 +59,7 @@ class GeolocatorUserLocator implements UserLocator {
     return UserCoordinates(
       latitude: position.latitude,
       longitude: position.longitude,
+      accuracyInMeters: position.accuracy,
     );
   }
 

@@ -22,6 +22,8 @@ class GasStationMap extends StatefulWidget {
     required this.fuel,
     required this.userCoordinates,
     required this.travelTime,
+    this.lastPosition,
+    this.locate,
     this.searchCenter,
     this.onFavoritesTap,
     this.onPreferencesTap,
@@ -33,6 +35,12 @@ class GasStationMap extends StatefulWidget {
   final List<GasStation> stations;
   final FuelType fuel;
   final UserCoordinates userCoordinates;
+
+  /// Position réelle, `null` quand [userCoordinates] est un lieu cherché.
+  final UserCoordinates? lastPosition;
+
+  /// Redemande la position à l'ouverture d'une fiche.
+  final Future<UserCoordinates> Function()? locate;
   final TravelTime travelTime;
 
   /// Lieu cherché à la place de la position de l'utilisateur : la carte se
@@ -150,7 +158,8 @@ class _GasStationMapState extends State<GasStationMap> {
       station: station,
       fuel: widget.fuel,
       travelTime: widget.travelTime,
-      userCoordinates: widget.userCoordinates,
+      userCoordinates: widget.lastPosition,
+      locate: widget.locate,
       isCheapest: station.id == _selection.cheapest?.id,
       routeService: widget.routeService,
     );
