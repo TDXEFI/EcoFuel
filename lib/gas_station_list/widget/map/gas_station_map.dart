@@ -24,6 +24,7 @@ class GasStationMap extends StatefulWidget {
     required this.travelTime,
     this.lastPosition,
     this.locate,
+    this.livePosition,
     this.searchCenter,
     this.onFavoritesTap,
     this.onPreferencesTap,
@@ -35,6 +36,9 @@ class GasStationMap extends StatefulWidget {
   final List<GasStation> stations;
   final FuelType fuel;
   final UserCoordinates userCoordinates;
+
+  /// Position suivie en direct ; à défaut, celle du dernier chargement.
+  final ValueListenable<UserCoordinates?>? livePosition;
 
   /// Position réelle, `null` quand [userCoordinates] est un lieu cherché.
   final UserCoordinates? lastPosition;
@@ -227,6 +231,7 @@ class _GasStationMapState extends State<GasStationMap> {
             GasStationMapLayers(
               mapController: _mapController,
               userPosition: _userPosition,
+              livePosition: widget.livePosition,
               initialZoom: _zoom,
               initialCameraFit: _stationsFit,
               markerEntries: _selection.markerEntries,

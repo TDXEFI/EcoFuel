@@ -7,6 +7,7 @@ import 'package:ecofuel/gas_station_list/enum/gas_station_sort_criterion.dart';
 import 'package:ecofuel/gas_station_list/model/brand_filter.dart';
 import 'package:ecofuel/gas_station_list/model/gas_station.dart';
 import 'package:ecofuel/gas_station_list/model/gas_station_group.dart';
+import 'package:ecofuel/gas_station_list/model/live_position.dart';
 import 'package:ecofuel/gas_station_list/model/nearby_stations.dart';
 import 'package:ecofuel/gas_station_list/model/price_filter.dart';
 import 'package:ecofuel/gas_station_list/service/gas_station_service.dart';
@@ -59,6 +60,10 @@ class _GasStationListPageState extends State<GasStationListPage> {
 
   late final NearbyStations _nearby = NearbyStations(widget.service);
 
+  late final LivePosition _livePosition = LivePosition(
+    widget.service.watchCoordinates,
+  );
+
   late final FavoriteStations _favorites = FavoriteStations(
     widget.favoritesStore ?? PreferencesFavoriteStationsStore(),
   );
@@ -87,6 +92,7 @@ class _GasStationListPageState extends State<GasStationListPage> {
     super.initState();
 
     _nearby.addListener(_rebuild);
+    _nearby.addListener(_followPosition);
     _favorites.addListener(_rebuild);
 
     _favorites.load();
@@ -139,6 +145,7 @@ class _GasStationListPageState extends State<GasStationListPage> {
   void dispose() {
     _refresher.dispose();
     _nearby.dispose();
+    _livePosition.dispose();
     _favorites.dispose();
     _preferences.dispose();
 
@@ -146,6 +153,14 @@ class _GasStationListPageState extends State<GasStationListPage> {
   }
 
   void _rebuild() => setState(() {});
+
+  /// Le suivi attend une première position : lancé avant, il poserait une
+  /// seconde demande d'autorisation.
+  void _followPosition() {
+    if (_nearby.userCoordinates != null) {
+      _livePosition.start();
+    }
+  }
 
   /// Stations proposant le carburant choisi.
   List<GasStation> get _offeringStations => _nearby.stations
@@ -325,6 +340,7 @@ class _GasStationListPageState extends State<GasStationListPage> {
                       travelTime: _nearby.travelTime,
                       userCoordinates: _nearby.userCoordinates,
                       locate: widget.service.currentCoordinates,
+                      livePosition: _livePosition,
                       searchCenter: _nearby.place?.coordinates,
                       coveredInsets: coveredInsets,
                       framingInsets: framingInsets,

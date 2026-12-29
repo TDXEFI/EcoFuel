@@ -75,6 +75,9 @@ Future<void> expandStationList(WidgetTester tester) async {
 ///
 /// Aucun GPS réel et aucun appel Internet n'est effectué.
 class FakeGasStationService implements GasStationService {
+  @override
+  Stream<UserCoordinates> watchCoordinates() => const Stream.empty();
+
   FakeGasStationService({this.stations = const [], this.error});
 
   List<GasStation> stations;

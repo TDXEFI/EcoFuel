@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:ecofuel/gas_station_list/enum/fuel_type.dart';
 import 'package:ecofuel/gas_station_list/model/gas_station.dart';
+import 'package:ecofuel/gas_station_list/service/user_locator.dart';
 import 'package:ecofuel/gas_station_list/widget/map/calm_tile_updates.dart';
 import 'package:ecofuel/gas_station_list/widget/map/cluster_marker.dart';
 import 'package:ecofuel/gas_station_list/widget/map/gas_station_marker.dart';
@@ -22,6 +23,7 @@ class GasStationMapLayers extends StatefulWidget {
     super.key,
     required this.mapController,
     required this.userPosition,
+    this.livePosition,
     required this.initialZoom,
     required this.initialCameraFit,
     required this.markerEntries,
@@ -32,6 +34,9 @@ class GasStationMapLayers extends StatefulWidget {
 
   final MapController mapController;
   final LatLng userPosition;
+
+  /// Position suivie en direct ; à défaut, celle du dernier chargement.
+  final ValueListenable<UserCoordinates?>? livePosition;
   final double initialZoom;
   final CameraFit? initialCameraFit;
   final List<MapMarkerEntry> markerEntries;
@@ -70,6 +75,9 @@ class _GasStationMapLayersState extends State<GasStationMapLayers> {
   late final ValueNotifier<double> _zoom = ValueNotifier(widget.initialZoom);
 
   Timer? _settling;
+
+  static const ValueListenable<UserCoordinates?> _unknownPosition =
+      AlwaysStoppedAnimation(null);
 
   void _onZoomChanged(double zoom) {
     final double stepped = (zoom / _zoomStep).floorToDouble() * _zoomStep;
@@ -153,7 +161,24 @@ class _GasStationMapLayersState extends State<GasStationMapLayers> {
         ),
 
         // =============================
-        // STATIONS + UTILISATEUR
+        // UTILISATEUR, SOUS LES STATIONS
+        // =============================
+        // Sa propre couche : un pas de côté ne redessine pas les stations.
+        ValueListenableBuilder<UserCoordinates?>(
+          valueListenable: widget.livePosition ?? _unknownPosition,
+          builder: (context, live, _) => MarkerLayer(
+            markers: [
+              buildUserPositionMarker(
+                live == null
+                    ? widget.userPosition
+                    : LatLng(live.latitude, live.longitude),
+              ),
+            ],
+          ),
+        ),
+
+        // =============================
+        // STATIONS
         // =============================
         ValueListenableBuilder<double>(
           valueListenable: _zoom,
@@ -189,8 +214,6 @@ class _GasStationMapLayersState extends State<GasStationMapLayers> {
     final Brightness brightness = Theme.of(context).brightness;
 
     return [
-      buildUserPositionMarker(widget.userPosition),
-
       // Dessinés dans l'ordre reçu, les meilleurs prix en dernier donc
       // au-dessus des autres.
       for (final cluster in clusters.reversed)

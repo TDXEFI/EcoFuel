@@ -27,6 +27,9 @@ class UserCoordinates {
 /// GPS ; [FixedUserLocator] permet de s'en passer en test et en développement.
 abstract interface class UserLocator {
   Future<UserCoordinates> currentCoordinates();
+
+  /// Chaque nouvelle position, tant que quelqu'un écoute.
+  Stream<UserCoordinates> watch();
 }
 
 /// Implémentation réelle : demande la permission puis interroge le GPS.
@@ -52,14 +55,8 @@ class GeolocatorUserLocator implements UserLocator {
   Future<UserCoordinates> currentCoordinates() async {
     final bool isFirstTime = await _prepare();
 
-    final Position position = await _locate(
-      isFirstTime ? _firstAnswerLimit : _preciseLimit,
-    );
-
-    return UserCoordinates(
-      latitude: position.latitude,
-      longitude: position.longitude,
-      accuracyInMeters: position.accuracy,
+    return _toCoordinates(
+      await _locate(isFirstTime ? _firstAnswerLimit : _preciseLimit),
     );
   }
 
@@ -124,6 +121,17 @@ class GeolocatorUserLocator implements UserLocator {
     }
   }
 
+  @override
+  Stream<UserCoordinates> watch() => Geolocator.getPositionStream(
+    locationSettings: const LocationSettings(accuracy: LocationAccuracy.high),
+  ).map(_toCoordinates);
+
+  static UserCoordinates _toCoordinates(Position position) => UserCoordinates(
+    latitude: position.latitude,
+    longitude: position.longitude,
+    accuracyInMeters: position.accuracy,
+  );
+
   static Future<Position> _ask(LocationAccuracy accuracy) =>
       Geolocator.getCurrentPosition(
         locationSettings: LocationSettings(accuracy: accuracy),
@@ -139,4 +147,7 @@ class FixedUserLocator implements UserLocator {
 
   @override
   Future<UserCoordinates> currentCoordinates() async => coordinates;
+
+  @override
+  Stream<UserCoordinates> watch() => Stream.value(coordinates);
 }

@@ -44,6 +44,8 @@ class GasStationService {
     return _locator.currentCoordinates();
   }
 
+  Stream<UserCoordinates> watchCoordinates() => _locator.watch();
+
   /// Les stations à moins de [travelTime] de route, la plus proche d'abord.
   ///
   /// [coordinates] permet à la carte de chercher ailleurs qu'à la position de
