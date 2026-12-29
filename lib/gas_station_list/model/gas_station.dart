@@ -18,6 +18,7 @@ class GasStation {
     this.priceUpdatedAtByFuel = const {},
     this.services = const [],
     this.outOfStockFuels = const {},
+    this.roadDistanceInKm,
   });
 
   final String id;
@@ -33,7 +34,15 @@ class GasStation {
   /// Services déclarés par la station, dans les libellés de l'État
   /// (« Station de gonflage », « Lavage automatique »…).
   final List<String> services;
+
+  /// À vol d'oiseau.
   final double distanceInKm;
+
+  /// Par la route, `null` tant qu'aucun moteur ne l'a donnée.
+  final double? roadDistanceInKm;
+
+  /// Celle à montrer et à trier : la route quand on la connaît.
+  double get travelDistanceInKm => roadDistanceInKm ?? distanceInKm;
 
   /// Position de la station. Requise : la carte, le calcul d'itinéraire et le
   /// regroupement des points de distribution en dépendent tous.
@@ -65,23 +74,30 @@ class GasStation {
 
   /// L'enseigne ne peut être résolue qu'une fois la position connue, donc
   /// après la construction : ce copieur évite de relire le JSON.
-  GasStation withBrand(String? brand) => GasStation(
-    id: id,
-    address: address,
-    city: city,
-    pricesByFuel: pricesByFuel,
-    distanceInKm: distanceInKm,
-    latitude: latitude,
-    longitude: longitude,
-    isOpen24h: isOpen24h,
-    closingTime: closingTime,
-    isClosed: isClosed,
-    brand: brand,
-    postalCode: postalCode,
-    priceUpdatedAtByFuel: priceUpdatedAtByFuel,
-    services: services,
-    outOfStockFuels: outOfStockFuels,
-  );
+  GasStation withBrand(String? brand) => _copyWith(brand: brand);
+
+  GasStation withRoadDistance(double? kilometers) =>
+      _copyWith(brand: brand, roadDistanceInKm: kilometers);
+
+  GasStation _copyWith({required String? brand, double? roadDistanceInKm}) =>
+      GasStation(
+        id: id,
+        address: address,
+        city: city,
+        pricesByFuel: pricesByFuel,
+        distanceInKm: distanceInKm,
+        latitude: latitude,
+        longitude: longitude,
+        isOpen24h: isOpen24h,
+        closingTime: closingTime,
+        isClosed: isClosed,
+        brand: brand,
+        postalCode: postalCode,
+        priceUpdatedAtByFuel: priceUpdatedAtByFuel,
+        services: services,
+        outOfStockFuels: outOfStockFuels,
+        roadDistanceInKm: roadDistanceInKm ?? this.roadDistanceInKm,
+      );
 
   /// `null` quand la géométrie manque : mieux vaut écarter la station que lui
   /// inventer une position, qui la placerait au large du golfe de Guinée.

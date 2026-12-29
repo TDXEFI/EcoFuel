@@ -173,7 +173,7 @@ class _GasStationDetailPageState extends State<GasStationDetailPage> {
           .toUpperCase();
     }
 
-    return '$fuel · à ${_distanceFormat.format(_station.distanceInKm)} km'
+    return '$fuel · à ${_distanceFormat.format(_station.travelDistanceInKm)} km'
         .toUpperCase();
   }
 
@@ -188,7 +188,7 @@ class _GasStationDetailPageState extends State<GasStationDetailPage> {
 
   String get _accessLine {
     return [
-      '${_distanceFormat.format(_route?.distanceInKm ?? _station.distanceInKm)} km',
+      '${_distanceFormat.format(_route?.distanceInKm ?? _station.travelDistanceInKm)} km',
       if (_routeMinutes != null) 'env. $_routeMinutes min sans bouchons',
       if (_isPositionRough) 'durée inconnue, position trop approximative',
       if (_station.isOpen24h)

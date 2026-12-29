@@ -26,7 +26,7 @@ enum GasStationSortCriterion {
         return comparison;
       }
 
-      return a.distanceInKm.compareTo(b.distanceInKm);
+      return a.travelDistanceInKm.compareTo(b.travelDistanceInKm);
     },
     GasStationSortCriterion.distance => (a, b) {
       final comparison = _roundedDistance(a).compareTo(_roundedDistance(b));
@@ -49,6 +49,6 @@ enum GasStationSortCriterion {
   /// Arrondi à 100 m : deux stations à 2,31 et 2,34 km sont « aussi proches »,
   /// on les départage alors au prix.
   static double _roundedDistance(GasStation station) {
-    return double.parse(station.distanceInKm.toStringAsFixed(1));
+    return double.parse(station.travelDistanceInKm.toStringAsFixed(1));
   }
 }

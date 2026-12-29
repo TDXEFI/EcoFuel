@@ -26,6 +26,15 @@ abstract final class StreetRouter {
         'polygons': true,
       });
 
+  /// Tous les trajets de [start] vers [destinations] en une requête.
+  static Uri distances(
+    UserCoordinates start,
+    Iterable<UserCoordinates> destinations,
+  ) => _uri('/sources_to_targets', {
+    'sources': [_onStreet(start)],
+    'targets': [for (final destination in destinations) _point(destination)],
+  });
+
   static Uri _uri(String path, Map<String, Object> request) =>
       Uri.https(_host, path, {
         'json': jsonEncode({'costing': 'auto', ...request}),

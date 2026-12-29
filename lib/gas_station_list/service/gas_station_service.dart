@@ -5,6 +5,7 @@ import 'package:ecofuel/gas_station_list/enum/travel_time.dart';
 import 'package:ecofuel/gas_station_list/model/gas_station.dart';
 import 'package:ecofuel/gas_station_list/model/reachable_area.dart';
 import 'package:ecofuel/gas_station_list/service/reachable_area_source.dart';
+import 'package:ecofuel/gas_station_list/service/road_distance_source.dart';
 import 'package:ecofuel/gas_station_list/service/station_brand_directory.dart';
 import 'package:ecofuel/gas_station_list/service/user_locator.dart';
 import 'package:flutter/foundation.dart';
@@ -19,11 +20,13 @@ class GasStationService {
     this._locator = const GeolocatorUserLocator(),
     this._brands = const EmptyStationBrandDirectory(),
     this._areas = const UnknownReachableArea(),
+    this._roads = const NoRoadDistances(),
   ]);
 
   final UserLocator _locator;
   final StationBrandDirectory _brands;
   final ReachableAreaSource _areas;
+  final RoadDistanceSource _roads;
 
   static const String _baseUrl =
       'https://data.economie.gouv.fr/api/explore/v2.1/'
@@ -63,7 +66,7 @@ class GasStationService {
 
     // `nonNulls` écarte les enregistrements sans géométrie, que le modèle
     // refuse de construire plutôt que de leur inventer une position.
-    return items
+    final List<GasStation> stations = items
         .map((item) => _toGasStation(item as Map<String, dynamic>, brands))
         .nonNulls
         .where(
@@ -75,6 +78,8 @@ class GasStationService {
               ),
         )
         .toList();
+
+    return _roads.measure(center, stations);
   }
 
   /// Sans zone atteignable, mieux vaut des stations à une distance approchée
@@ -162,10 +167,13 @@ class GasStationService {
     final _StationPage page = await _fetchPage(uri);
     final brands = await _brandsAround(from, _favoriteBrandReachInKm);
 
-    return page.items
-        .map((item) => _toGasStation(item as Map<String, dynamic>, brands))
-        .nonNulls
-        .toList();
+    return _roads.measure(
+      from,
+      page.items
+          .map((item) => _toGasStation(item as Map<String, dynamic>, brands))
+          .nonNulls
+          .toList(),
+    );
   }
 
   /// L'enseigne est un enrichissement : son indisponibilité ne doit jamais

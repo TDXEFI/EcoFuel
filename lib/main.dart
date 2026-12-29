@@ -2,6 +2,7 @@ import 'package:ecofuel/config/app_config.dart';
 import 'package:ecofuel/gas_station_list/gas_station_list_page.dart';
 import 'package:ecofuel/gas_station_list/service/gas_station_service.dart';
 import 'package:ecofuel/gas_station_list/service/reachable_area_source.dart';
+import 'package:ecofuel/gas_station_list/service/road_distance_source.dart';
 import 'package:ecofuel/gas_station_list/service/station_brand_directory.dart';
 import 'package:ecofuel/gas_station_list/service/user_locator.dart';
 import 'package:ecofuel/theme/app_theme.dart';
@@ -14,6 +15,7 @@ void main() {
         _buildLocator(),
         AssetStationBrandDirectory(),
         OnlineReachableAreaSource(),
+        OnlineRoadDistances(),
       ),
     ),
   );

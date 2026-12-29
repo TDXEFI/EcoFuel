@@ -115,7 +115,7 @@ class GasStationCard extends StatelessWidget {
         AddressFormatter.format(station.address),
       station.city,
       if (pointCount > 1) '$pointCount points de distribution',
-      '${_distanceFormat.format(station.distanceInKm)} km',
+      '${_distanceFormat.format(station.travelDistanceInKm)} km',
       if (station.isOpen24h)
         '24h/24'
       else if (station.closingTime != null)

@@ -68,7 +68,7 @@ abstract final class EffectivePrice {
         return comparison;
       }
 
-      return a.distanceInKm.compareTo(b.distanceInKm);
+      return a.travelDistanceInKm.compareTo(b.travelDistanceInKm);
     };
   }
 
@@ -78,7 +78,8 @@ abstract final class EffectivePrice {
   /// habituel ne coûte aucun détour, mais rien dans les données ne permet de
   /// le savoir.
   static double _detourInLitres(GasStation station) {
-    final double roadDistanceInKm = station.distanceInKm * roadDetourFactor;
+    final double roadDistanceInKm =
+        station.roadDistanceInKm ?? station.distanceInKm * roadDetourFactor;
 
     return 2 * roadDistanceInKm * consumptionPerHundredKm / 100;
   }
