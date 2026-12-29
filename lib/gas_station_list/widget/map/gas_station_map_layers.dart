@@ -7,6 +7,7 @@ import 'package:ecofuel/gas_station_list/widget/map/cluster_marker.dart';
 import 'package:ecofuel/gas_station_list/widget/map/gas_station_marker.dart';
 import 'package:ecofuel/gas_station_list/widget/map/map_station_selection.dart';
 import 'package:ecofuel/gas_station_list/widget/map/station_cluster.dart';
+import 'package:ecofuel/gas_station_list/widget/map/user_position_marker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -188,7 +189,7 @@ class _GasStationMapLayersState extends State<GasStationMapLayers> {
     final Brightness brightness = Theme.of(context).brightness;
 
     return [
-      _buildUserMarker(),
+      buildUserPositionMarker(widget.userPosition),
 
       // Dessinés dans l'ordre reçu, les meilleurs prix en dernier donc
       // au-dessus des autres.
@@ -208,24 +209,5 @@ class _GasStationMapLayersState extends State<GasStationMapLayers> {
                 onTap: () => _zoomInto(cluster),
               ),
     ];
-  }
-
-  /// Position de l'utilisateur.
-  Marker _buildUserMarker() {
-    return Marker(
-      point: widget.userPosition,
-      width: 56,
-      height: 56,
-      child: Container(
-        decoration: BoxDecoration(
-          color: Colors.blue.withValues(alpha: 0.15),
-          shape: BoxShape.circle,
-          border: Border.all(color: Colors.blue, width: 2),
-        ),
-        child: const Center(
-          child: Icon(Icons.my_location, size: 28, color: Colors.blue),
-        ),
-      ),
-    );
   }
 }
