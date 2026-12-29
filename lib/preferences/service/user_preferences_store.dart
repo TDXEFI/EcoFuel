@@ -1,6 +1,11 @@
+import 'dart:convert';
+
 import 'package:ecofuel/gas_station_list/enum/fuel_type.dart';
 import 'package:ecofuel/gas_station_list/enum/travel_time.dart';
+import 'package:ecofuel/place_search/model/search_place.dart';
+import 'package:ecofuel/preferences/enum/saved_place.dart';
 import 'package:ecofuel/preferences/model/user_preferences.dart';
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Où les réglages sont gardés d'un lancement à l'autre.
@@ -13,7 +18,18 @@ abstract interface class UserPreferencesStore {
 
 /// Clés des préférences de l'application. Renommer une valeur renomme la clé
 /// stockée : les réglages déjà enregistrés seraient perdus.
-enum _PreferenceKey { preferredFuel, secondFuel, travelTime }
+enum _PreferenceKey {
+  preferredFuel,
+  secondFuel,
+  travelTime,
+  homePlace,
+  workPlace;
+
+  static _PreferenceKey ofPlace(SavedPlace place) => switch (place) {
+    SavedPlace.home => homePlace,
+    SavedPlace.work => workPlace,
+  };
+}
 
 /// Garde les réglages dans les préférences de l'appareil : rien n'est envoyé.
 class DeviceUserPreferencesStore implements UserPreferencesStore {
@@ -38,6 +54,9 @@ class DeviceUserPreferencesStore implements UserPreferencesStore {
       secondFuel: FuelType.values
           .asNameMap()[await _read(_PreferenceKey.secondFuel)],
       travelTime: travelTime,
+      places: {
+        for (final kind in SavedPlace.values) kind: ?await _readPlace(kind),
+      },
     );
   }
 
@@ -53,6 +72,35 @@ class DeviceUserPreferencesStore implements UserPreferencesStore {
     } else {
       await _write(_PreferenceKey.secondFuel, secondFuel);
     }
+
+    for (final kind in SavedPlace.values) {
+      await _savePlace(kind, preferences.places[kind]);
+    }
+  }
+
+  /// Une adresse illisible se redemande sans perdre les autres réglages.
+  Future<SearchPlace?> _readPlace(SavedPlace kind) async {
+    final String? stored = await _read(_PreferenceKey.ofPlace(kind));
+
+    if (stored == null) {
+      return null;
+    }
+
+    try {
+      return SearchPlace.fromJson(jsonDecode(stored) as Map<String, dynamic>);
+    } catch (error) {
+      debugPrint('Adresse illisible : $error');
+
+      return null;
+    }
+  }
+
+  Future<void> _savePlace(SavedPlace kind, SearchPlace? place) {
+    final String key = _PreferenceKey.ofPlace(kind).name;
+
+    return place == null
+        ? _preferences.remove(key)
+        : _preferences.setString(key, jsonEncode(place.toJson()));
   }
 
   Future<String?> _read(_PreferenceKey key) => _preferences.getString(key.name);

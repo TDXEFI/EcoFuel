@@ -1,31 +1,44 @@
 import 'package:ecofuel/gas_station_list/enum/fuel_type.dart';
 import 'package:ecofuel/gas_station_list/enum/travel_time.dart';
+import 'package:ecofuel/place_search/model/search_place.dart';
+import 'package:ecofuel/place_search/service/place_search_service.dart';
 import 'package:ecofuel/place_search/widget/search_option_chips.dart';
 import 'package:ecofuel/place_search/widget/search_sheet_parts.dart';
 import 'package:ecofuel/preferences/model/user_preferences.dart';
+import 'package:ecofuel/preferences/enum/saved_place.dart';
 import 'package:ecofuel/preferences/widget/fuel_choice.dart';
+import 'package:ecofuel/preferences/widget/saved_place_fields.dart';
 import 'package:ecofuel/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 
-/// Carburants et temps de route, demandés à la première ouverture et
+/// Carburants, temps de route et adresses, demandés à la première ouverture et
 /// modifiables ensuite depuis la carte.
 class PreferencesPage extends StatefulWidget {
-  const PreferencesPage({super.key, required this.onSaved, this.initial});
+  const PreferencesPage({
+    super.key,
+    required this.onSaved,
+    this.initial,
+    this.placeSearch = const PlaceSearchService(),
+  });
 
   /// `null` à la première ouverture.
   final UserPreferences? initial;
 
   final ValueChanged<UserPreferences> onSaved;
 
+  final PlaceSearchService placeSearch;
+
   /// Ouvre les réglages ; résout à `null` si l'utilisateur revient en arrière.
   static Future<UserPreferences?> open(
     BuildContext context, {
     required UserPreferences initial,
+    PlaceSearchService placeSearch = const PlaceSearchService(),
   }) {
     return Navigator.of(context).push<UserPreferences>(
       MaterialPageRoute(
         builder: (context) => PreferencesPage(
           initial: initial,
+          placeSearch: placeSearch,
           onSaved: (preferences) => Navigator.of(context).pop(preferences),
         ),
       ),
@@ -45,6 +58,8 @@ class _PreferencesPageState extends State<PreferencesPage> {
   late TravelTime _travelTime =
       widget.initial?.travelTime ?? TravelTime.fifteenMinutes;
 
+  late Map<SavedPlace, SearchPlace> _places = {...?widget.initial?.places};
+
   bool get _isFirstOpening => widget.initial == null;
 
   void _submit() {
@@ -53,6 +68,7 @@ class _PreferencesPageState extends State<PreferencesPage> {
         fuel: _fuels.first,
         secondFuel: _fuels.elementAtOrNull(1),
         travelTime: _travelTime,
+        places: _places,
       ),
     );
   }
@@ -81,7 +97,9 @@ class _PreferencesPageState extends State<PreferencesPage> {
                     ),
                   ),
                   if (_isFirstOpening)
-                    const _Hint('Deux questions, et on ne te les repose plus.'),
+                    const _Hint(
+                      'Quelques questions, et on ne te les repose plus.',
+                    ),
                   const SizedBox(height: 28),
                   const _SectionTitle('Quel carburant ?'),
                   const _Hint(
@@ -102,6 +120,18 @@ class _PreferencesPageState extends State<PreferencesPage> {
                         setState(() => _travelTime = travelTime),
                   ),
                   const _Hint('Sans compter les bouchons.'),
+                  const SizedBox(height: 28),
+                  const _SectionTitle('Ta maison, ton travail ?'),
+                  const _Hint(
+                    'Si tu veux : tu verras les stations autour, même sans y '
+                    'être. Les adresses sont gardées sur ton téléphone.',
+                  ),
+                  const SizedBox(height: 10),
+                  SavedPlaceFields(
+                    places: _places,
+                    service: widget.placeSearch,
+                    onChanged: (places) => setState(() => _places = places),
+                  ),
                   const SizedBox(height: 28),
                   const _SectionTitle('Des stations favorites ?'),
                   const _Hint(

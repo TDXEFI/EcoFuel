@@ -33,6 +33,8 @@ class GasStationDetailPage extends StatefulWidget {
     required this.userCoordinates,
     this.locate,
     this.isCheapest = false,
+    this.savedDeparture,
+    this.departureLabel,
     this.routeService = const RouteService(),
     this.directionsLauncher = const DirectionsLauncher(),
     this.now,
@@ -51,6 +53,13 @@ class GasStationDetailPage extends StatefulWidget {
   /// La moins chère de la zone pour [fuel] : la fiche le dit en surtitre.
   final bool isCheapest;
 
+  /// Maison ou travail quand la recherche porte autour : la durée en part.
+  /// L'itinéraire Google Maps, lui, part toujours de l'utilisateur.
+  final UserCoordinates? savedDeparture;
+
+  /// « depuis la maison », pour dire d'où part la durée.
+  final String? departureLabel;
+
   final RouteService routeService;
 
   final DirectionsLauncher directionsLauncher;
@@ -67,6 +76,8 @@ class GasStationDetailPage extends StatefulWidget {
     required UserCoordinates? userCoordinates,
     Future<UserCoordinates> Function()? locate,
     bool isCheapest = false,
+    UserCoordinates? savedDeparture,
+    String? departureLabel,
     RouteService routeService = const RouteService(),
   }) {
     return Navigator.of(context).push<void>(
@@ -78,6 +89,8 @@ class GasStationDetailPage extends StatefulWidget {
           userCoordinates: userCoordinates,
           locate: locate,
           isCheapest: isCheapest,
+          savedDeparture: savedDeparture,
+          departureLabel: departureLabel,
           routeService: routeService,
         ),
       ),
@@ -124,6 +137,10 @@ class _GasStationDetailPageState extends State<GasStationDetailPage> {
   /// La durée s'affiche aussitôt depuis la dernière position connue ; si elle
   /// n'est pas précise, une meilleure la corrige en arrière-plan.
   Future<void> _loadRouteDuration() async {
+    if (widget.savedDeparture case final UserCoordinates departure) {
+      return _showRouteFrom(departure);
+    }
+
     final UserCoordinates? known = widget.userCoordinates;
     final bool isUsable = known != null && !known.isRough;
 
@@ -159,7 +176,7 @@ class _GasStationDetailPageState extends State<GasStationDetailPage> {
   /// La durée n'est qu'un complément : en cas d'échec, la fiche s'en passe.
   Future<void> _showRouteFrom(UserCoordinates start) async {
     final int request = ++_lastRequest;
-    _routeStart = start;
+    _routeStart = widget.savedDeparture == null ? start : null;
 
     try {
       final RouteResult route = await widget.routeService.fetchRoute(
@@ -220,7 +237,12 @@ class _GasStationDetailPageState extends State<GasStationDetailPage> {
   String get _accessLine {
     return [
       '${_distanceFormat.format(_route?.distanceInKm ?? _station.travelDistanceInKm)} km',
-      if (_routeMinutes != null) 'env. $_routeMinutes min sans bouchons',
+      if (_routeMinutes != null)
+        [
+          'env. $_routeMinutes min',
+          ?widget.departureLabel,
+          'sans bouchons',
+        ].join(' '),
       if (_isPositionRough) 'durée inconnue, position trop approximative',
       if (_station.isOpen24h)
         'ouvert 24h/24'
@@ -339,7 +361,7 @@ class _GasStationDetailPageState extends State<GasStationDetailPage> {
         ),
       ),
       bottomNavigationBar: RouteBar(
-        minutes: _routeMinutes,
+        minutes: widget.savedDeparture == null ? _routeMinutes : null,
         onPressed: _openDirections,
       ),
     );

@@ -4,10 +4,10 @@ import 'package:ecofuel/gas_station_list/enum/travel_time.dart';
 import 'package:ecofuel/gas_station_list/model/brand_filter.dart';
 import 'package:ecofuel/gas_station_list/model/price_filter.dart';
 import 'package:ecofuel/gas_station_list/widget/brand_menu_button.dart';
+import 'package:ecofuel/gas_station_list/widget/map/map_chip.dart';
 import 'package:ecofuel/gas_station_list/widget/map/map_location_pill.dart';
 import 'package:ecofuel/gas_station_list/widget/price_menu_button.dart';
 import 'package:ecofuel/gas_station_list/widget/travel_time_button.dart';
-import 'package:ecofuel/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 
 /// En-tête de la vue carte, aux valeurs de l'artboard « Carte · cartes
@@ -34,6 +34,7 @@ class GasStationMapHeader extends StatelessWidget {
     this.priceFilter,
     this.placeName,
     this.onPlaceCleared,
+    this.placeShortcuts,
   });
 
   static const EdgeInsets _padding = EdgeInsets.fromLTRB(18, 16, 18, 0);
@@ -62,6 +63,9 @@ class GasStationMapHeader extends StatelessWidget {
   /// Revient à la position de l'utilisateur.
   final VoidCallback? onPlaceCleared;
 
+  /// Maison et travail ; absents tant qu'aucune adresse n'est gardée.
+  final Widget? placeShortcuts;
+
   @override
   Widget build(BuildContext context) {
     return Padding(
@@ -89,6 +93,7 @@ class GasStationMapHeader extends StatelessWidget {
               ),
             ],
           ),
+          ?placeShortcuts,
           // Défile plutôt que de passer à la ligne quand le texte est agrandi :
           // une seconde rangée de pastilles mangerait la carte. Sans découpe,
           // pour ne pas rogner les ombres.
@@ -102,7 +107,7 @@ class GasStationMapHeader extends StatelessWidget {
                 if (priceFilter case final PriceFilterChoice choice)
                   PriceMenuButton(
                     choice: choice,
-                    child: _Chip(
+                    child: MapChip(
                       isSelected: choice.selected != null,
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -120,7 +125,7 @@ class GasStationMapHeader extends StatelessWidget {
                   onBrandChanged: onBrandChanged,
                   // Noire dès qu'une marque filtre la carte, pour ne pas
                   // l'oublier.
-                  child: _Chip(
+                  child: MapChip(
                     isSelected: selectedBrand != null,
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -132,7 +137,7 @@ class GasStationMapHeader extends StatelessWidget {
                     ),
                   ),
                 ),
-                _Chip(
+                MapChip(
                   isSelected: sortCriterion == GasStationSortCriterion.distance,
                   onTap: () => onSortChanged(sortCriterion.withDistanceToggled),
                   child: Text(GasStationSortCriterion.distance.label),
@@ -166,7 +171,7 @@ class _FuelChip extends StatelessWidget {
           for (final fuel in FuelType.values)
             PopupMenuItem<FuelType>(value: fuel, child: Text(fuel.label)),
         ],
-        child: _Chip(
+        child: MapChip(
           isSelected: true,
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -176,75 +181,6 @@ class _FuelChip extends StatelessWidget {
               const Icon(Icons.expand_more, size: 16),
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Pastille flottante : noire quand elle est active, blanche et ombrée sinon.
-class _Chip extends StatelessWidget {
-  const _Chip({required this.isSelected, required this.child, this.onTap});
-
-  static const EdgeInsets _padding = EdgeInsets.symmetric(
-    horizontal: 13,
-    vertical: 8,
-  );
-
-  static const BoxShadow _shadow = BoxShadow(
-    color: Color.fromRGBO(14, 18, 17, .3),
-    offset: Offset(0, 4),
-    blurRadius: 12,
-    spreadRadius: -6,
-  );
-
-  final bool isSelected;
-  final Widget child;
-
-  /// Absent quand un parent capte déjà le tap, comme le menu des carburants.
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final Color foreground = isSelected
-        ? context.colors.onSelected
-        : context.colors.onSurfaceSubtle;
-    final BorderRadius borderRadius = BorderRadius.circular(999);
-
-    final Widget content = Padding(
-      padding: _padding,
-      child: IconTheme.merge(
-        data: IconThemeData(color: foreground),
-        child: DefaultTextStyle.merge(
-          maxLines: 1,
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
-            color: foreground,
-          ),
-          child: child,
-        ),
-      ),
-    );
-
-    return Semantics(
-      button: onTap != null,
-      selected: isSelected,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: borderRadius,
-          boxShadow: isSelected ? null : const [_shadow],
-        ),
-        child: Material(
-          color: isSelected ? context.colors.selected : context.colors.surface,
-          borderRadius: borderRadius,
-          child: onTap == null
-              ? content
-              : InkWell(
-                  onTap: onTap,
-                  borderRadius: borderRadius,
-                  child: content,
-                ),
         ),
       ),
     );

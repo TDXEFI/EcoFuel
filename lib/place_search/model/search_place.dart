@@ -22,6 +22,23 @@ class SearchPlace {
   UserCoordinates get coordinates =>
       UserCoordinates(latitude: latitude, longitude: longitude);
 
+  bool isSamePointAs(SearchPlace other) =>
+      latitude == other.latitude && longitude == other.longitude;
+
+  Map<String, dynamic> toJson() => {
+    'name': name,
+    'context': context,
+    'latitude': latitude,
+    'longitude': longitude,
+  };
+
+  factory SearchPlace.fromJson(Map<String, dynamic> json) => SearchPlace(
+    name: json['name'] as String,
+    context: json['context'] as String?,
+    latitude: (json['latitude'] as num).toDouble(),
+    longitude: (json['longitude'] as num).toDouble(),
+  );
+
   /// `null` quand la réponse n'a pas de point exploitable.
   static SearchPlace? fromFeature(Map<String, dynamic> feature) {
     final geometry = feature['geometry'];

@@ -52,6 +52,7 @@ void main() {
     DirectionsLauncher directionsLauncher = const DirectionsLauncher(),
     UserCoordinates? known = coordinates,
     Future<UserCoordinates> Function()? locate,
+    UserCoordinates? savedDeparture,
   }) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -65,6 +66,8 @@ void main() {
           routeService: routeService,
           directionsLauncher: directionsLauncher,
           now: now,
+          savedDeparture: savedDeparture,
+          departureLabel: savedDeparture == null ? null : 'depuis la maison',
         ),
       ),
     );
@@ -253,6 +256,48 @@ void main() {
         directionsLauncher: launcher,
         known: vague,
         locate: () async => vague,
+      );
+      await tester.tap(find.text('Itinéraire'));
+      await tester.pumpAndSettle();
+
+      expect(launcher.starts, [null]);
+    });
+
+    testWidgets('durée depuis la maison, itinéraire depuis ma position', (
+      tester,
+    ) async {
+      const home = UserCoordinates(latitude: 47.3, longitude: -1.6);
+      final launcher = _FakeDirectionsLauncher(opens: true);
+      final routes = _RecordingRouteService();
+
+      await pumpDetail(
+        tester,
+        routeService: routes,
+        directionsLauncher: launcher,
+        savedDeparture: home,
+      );
+
+      expect(routes.starts, [home]);
+      expect(
+        find.textContaining('env. 3 min depuis la maison sans bouchons'),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text('Itinéraire'));
+      await tester.pumpAndSettle();
+      expect(launcher.starts, [coordinates]);
+    });
+
+    testWidgets('position inconnue : la maison ne sert jamais de départ', (
+      tester,
+    ) async {
+      final launcher = _FakeDirectionsLauncher(opens: true);
+
+      await pumpDetail(
+        tester,
+        directionsLauncher: launcher,
+        known: null,
+        savedDeparture: const UserCoordinates(latitude: 47.3, longitude: -1.6),
       );
       await tester.tap(find.text('Itinéraire'));
       await tester.pumpAndSettle();

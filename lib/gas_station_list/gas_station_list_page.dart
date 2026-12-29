@@ -16,12 +16,14 @@ import 'package:ecofuel/gas_station_list/service/user_locator.dart';
 import 'package:ecofuel/gas_station_list/widget/gas_station_list_panel.dart';
 import 'package:ecofuel/gas_station_list/widget/map/gas_station_map_background.dart';
 import 'package:ecofuel/gas_station_list/widget/map/gas_station_map_header.dart';
+import 'package:ecofuel/gas_station_list/widget/map/saved_place_bar.dart';
 import 'package:ecofuel/gas_station_list/widget/map_list_sheet.dart';
 import 'package:ecofuel/gas_station_list/widget/message_state.dart';
 import 'package:ecofuel/gas_station_list/widget/station_sheet_content.dart';
 import 'package:ecofuel/place_search/model/station_search.dart';
 import 'package:ecofuel/place_search/service/place_search_service.dart';
 import 'package:ecofuel/place_search/widget/place_search_sheet.dart';
+import 'package:ecofuel/preferences/enum/saved_place.dart';
 import 'package:ecofuel/preferences/model/saved_preferences.dart';
 import 'package:ecofuel/preferences/model/user_preferences.dart';
 import 'package:ecofuel/preferences/preferences_page.dart';
@@ -137,9 +139,15 @@ class _GasStationListPageState extends State<GasStationListPage> {
     final UserPreferences? edited = await PreferencesPage.open(
       context,
       initial: current,
+      placeSearch: widget.placeSearch,
     );
 
     if (edited != null && mounted) {
+      // L'adresse affichée a pu changer ou disparaître des réglages.
+      if (current.savedPlaceAt(_nearby.place) case final SavedPlace shown) {
+        _nearby.place = edited.places[shown];
+      }
+
       _preferences.save(edited);
       _search(edited);
     }
@@ -262,6 +270,12 @@ class _GasStationListPageState extends State<GasStationListPage> {
     }
   }
 
+  SavedPlace? get _savedPlace =>
+      _preferences.current?.savedPlaceAt(_nearby.place);
+
+  void _showSavedPlace(SavedPlace? kind) =>
+      _nearby.searchAround(_preferences.current?.places[kind]);
+
   /// Ouvre la fiche d'une station.
   void _openDetail(GasStation station, {required bool isCheapest}) {
     GasStationDetailPage.open(
@@ -272,6 +286,8 @@ class _GasStationListPageState extends State<GasStationListPage> {
       userCoordinates: _bestKnownPosition,
       locate: _locate,
       isCheapest: isCheapest,
+      savedDeparture: _savedPlace == null ? null : _nearby.place?.coordinates,
+      departureLabel: _savedPlace?.from,
     );
   }
 
@@ -304,7 +320,10 @@ class _GasStationListPageState extends State<GasStationListPage> {
     }
 
     if (preferences == null) {
-      return PreferencesPage(onSaved: _onFirstPreferences);
+      return PreferencesPage(
+        onSaved: _onFirstPreferences,
+        placeSearch: widget.placeSearch,
+      );
     }
 
     final List<GasStationGroup> groups = _visibleGroups;
@@ -312,6 +331,11 @@ class _GasStationListPageState extends State<GasStationListPage> {
       _offeringStations,
     );
     final String? errorMessage = _nearby.errorMessage;
+    final SavedPlace? savedPlace = _savedPlace;
+    final List<SavedPlace> savedPlaces = [
+      for (final kind in SavedPlace.values)
+        if (preferences.places.containsKey(kind)) kind,
+    ];
 
     return Scaffold(
       body: SafeArea(
@@ -322,6 +346,14 @@ class _GasStationListPageState extends State<GasStationListPage> {
                 message: errorMessage,
                 onRetry: _nearby.load,
                 onSearchPlace: _choosePlace,
+                actions: [
+                  for (final kind in savedPlaces)
+                    OutlinedButton.icon(
+                      onPressed: () => _showSavedPlace(kind),
+                      icon: Icon(kind.icon),
+                      label: Text(kind.label),
+                    ),
+                ],
               )
             : MapListSheet(
                 floatsOnMap: !_nearby.isLoading && groups.isNotEmpty,
@@ -338,11 +370,19 @@ class _GasStationListPageState extends State<GasStationListPage> {
                   selectedBrand: _selectedBrand,
                   onBrandChanged: _onBrandChanged,
                   priceFilter: _priceFilter,
-                  placeName: _nearby.place?.name,
+                  placeName: savedPlace?.owned ?? _nearby.place?.name,
                   onPlaceTap: _choosePlace,
                 ),
                 mapHeader: GasStationMapHeader(
-                  placeName: _nearby.place?.name,
+                  placeName: savedPlace?.label ?? _nearby.place?.name,
+                  placeShortcuts: savedPlaces.isEmpty
+                      ? null
+                      : SavedPlaceBar(
+                          places: savedPlaces,
+                          selected: savedPlace,
+                          isAroundUser: _nearby.place == null,
+                          onSelected: _showSavedPlace,
+                        ),
                   onPlaceTap: _choosePlace,
                   onPlaceCleared: _nearby.place == null
                       ? null

@@ -1,11 +1,11 @@
-import 'dart:async';
-
 import 'package:ecofuel/gas_station_list/enum/fuel_type.dart';
 import 'package:ecofuel/gas_station_list/enum/travel_time.dart';
+import 'package:ecofuel/place_search/model/place_query.dart';
 import 'package:ecofuel/place_search/model/search_place.dart';
 import 'package:ecofuel/place_search/model/station_search.dart';
 import 'package:ecofuel/place_search/service/place_search_service.dart';
 import 'package:ecofuel/place_search/widget/place_suggestions.dart';
+import 'package:ecofuel/place_search/widget/place_text_field.dart';
 import 'package:ecofuel/place_search/widget/search_option_chips.dart';
 import 'package:ecofuel/place_search/widget/search_sheet_parts.dart';
 import 'package:ecofuel/theme/app_colors.dart';
@@ -43,83 +43,26 @@ class PlaceSearchSheet extends StatefulWidget {
 }
 
 class _PlaceSearchSheetState extends State<PlaceSearchSheet> {
-  /// Attente après la dernière frappe : interroger le service à chaque lettre
-  /// gaspillerait des appels dont la réponse serait aussitôt périmée.
-  static const Duration _debounce = Duration(milliseconds: 350);
-
-  final TextEditingController _controller = TextEditingController();
+  late final PlaceQuery _query = PlaceQuery(widget.service)
+    ..addListener(() => setState(() {}));
 
   late SearchPlace? _place = widget.initial.place;
   late TravelTime _travelTime = widget.initial.travelTime;
   late FuelType _fuel = widget.initial.fuel;
 
-  Timer? _timer;
-
-  /// Numéro de la dernière recherche lancée : une réponse plus ancienne,
-  /// arrivée en retard, est ignorée.
-  int _searchId = 0;
-
-  String _query = '';
-  bool _isLoading = false;
-  bool _hasFailed = false;
-  List<SearchPlace> _places = const [];
-
   @override
   void dispose() {
-    _timer?.cancel();
-    _controller.dispose();
+    _query.dispose();
 
     super.dispose();
-  }
-
-  void _onChanged(String query) {
-    _timer?.cancel();
-
-    setState(() => _query = query);
-
-    _timer = Timer(_debounce, () => _search(query));
-  }
-
-  Future<void> _search(String query) async {
-    final int searchId = ++_searchId;
-
-    setState(() {
-      _isLoading = true;
-      _hasFailed = false;
-    });
-
-    try {
-      final List<SearchPlace> places = await widget.service.search(query);
-
-      if (mounted && searchId == _searchId) {
-        setState(() => _places = places);
-      }
-    } catch (_) {
-      if (mounted && searchId == _searchId) {
-        setState(() {
-          _places = const [];
-          _hasFailed = true;
-        });
-      }
-    } finally {
-      if (mounted && searchId == _searchId) {
-        setState(() => _isLoading = false);
-      }
-    }
   }
 
   /// Retient le lieu et referme les suggestions pour laisser voir le temps de route et
   /// le carburant.
   void _choose(SearchPlace? place) {
-    _timer?.cancel();
-    _controller.clear();
     FocusScope.of(context).unfocus();
-
-    setState(() {
-      _place = place;
-      _query = '';
-      _places = const [];
-    });
+    _place = place;
+    _query.clear();
   }
 
   void _submit() {
@@ -130,7 +73,7 @@ class _PlaceSearchSheetState extends State<PlaceSearchSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final bool isTyping = _query.isNotEmpty;
+    final bool isTyping = _query.text.isNotEmpty;
 
     return Padding(
       // Le clavier ne doit pas masquer les suggestions.
@@ -150,50 +93,26 @@ class _PlaceSearchSheetState extends State<PlaceSearchSheet> {
                     'Chercher des stations',
                     style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
                   ),
-                  _buildField(),
+                  PlaceTextField(
+                    query: _query,
+                    hintText: 'Ville ou adresse, ex. Lyon',
+                  ),
                 ],
               ),
             ),
             Expanded(
               child: isTyping
                   ? PlaceSuggestions(
-                      query: _query,
-                      places: _places,
-                      isLoading: _isLoading,
-                      hasFailed: _hasFailed,
+                      query: _query.text,
+                      places: _query.places,
+                      isLoading: _query.isLoading,
+                      hasFailed: _query.hasFailed,
                       onSelected: _choose,
                     )
                   : _buildOptions(),
             ),
             SearchSubmitBar(onPressed: isTyping ? null : _submit),
           ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildField() {
-    return TextField(
-      controller: _controller,
-      onChanged: _onChanged,
-      textInputAction: TextInputAction.search,
-      decoration: InputDecoration(
-        hintText: 'Ville ou adresse, ex. Lyon',
-        prefixIcon: const Icon(Icons.search),
-        suffixIcon: _isLoading
-            ? const Padding(
-                padding: EdgeInsets.all(14),
-                child: SizedBox.square(
-                  dimension: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                ),
-              )
-            : null,
-        filled: true,
-        fillColor: context.colors.surfaceMuted,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide.none,
         ),
       ),
     );
