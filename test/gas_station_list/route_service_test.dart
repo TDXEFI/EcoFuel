@@ -67,16 +67,17 @@ void main() {
     expect(request['locations'][1], {'lat': 45.893, 'lon': 4.822});
   });
 
-  test('n\'attend pas un moteur qui traîne', () async {
-    final watch = Stopwatch()..start();
-    final route =
-        await RouteService(
+  test('n\'attend pas un moteur qui traîne, sauf devant un détour', () async {
+    Future<RouteResult> slowOsm(String ign) =>
+        RouteService(
           client: MockClient((request) async {
-            if (request.url.host != 'data.geopf.fr') {
-              await Future<void>.delayed(const Duration(seconds: 5));
+            if (request.url.host == 'data.geopf.fr') {
+              return http.Response(ign, 200);
             }
 
-            return http.Response(ignDetour, 200);
+            await Future<void>.delayed(const Duration(milliseconds: 2500));
+
+            return http.Response(osmStreet, 200);
           }),
         ).fetchRoute(
           start: start,
@@ -84,8 +85,15 @@ void main() {
           destinationLongitude: 4.822,
         );
 
-    expect(route.distanceInKm, 29.1);
-    expect(watch.elapsed, lessThan(const Duration(seconds: 3)));
+    final watch = Stopwatch()..start();
+    final results = await Future.wait([
+      slowOsm('{"distance":2000,"duration":540}').whenComplete(watch.stop),
+      slowOsm(ignDetour),
+    ]);
+
+    expect(results.first.distanceInKm, 2);
+    expect(watch.elapsed, lessThan(const Duration(seconds: 2)));
+    expect(results.last.distanceInKm, 2.4);
   });
 
   test('échoue quand aucun moteur ne répond', () {

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:ecofuel/gas_station_list/model/geo_distance.dart';
 import 'package:ecofuel/gas_station_list/model/route_result.dart';
 import 'package:ecofuel/gas_station_list/service/street_router.dart';
 import 'package:ecofuel/gas_station_list/service/user_locator.dart';
@@ -34,16 +35,36 @@ class RouteService {
     final List<RouteResult> answers = await _collect([
       _ask(_ignUri(start, destination), _readIgn),
       _ask(StreetRouter.route(start, destination), _readStreetRouter),
-    ]);
+    ], isDetour: (route) => _isDetour(route, start, destination));
 
     return answers.fold<RouteResult?>(null, _faster) ??
         (throw Exception('Aucun itinéraire disponible'));
   }
 
+  /// Trois fois le vol d'oiseau : sans doute un départ pris sur l'autoroute.
+  static bool _isDetour(
+    RouteResult route,
+    UserCoordinates start,
+    UserCoordinates destination,
+  ) {
+    final double straightInKm =
+        GeoDistance.betweenInMeters(
+          latitudeA: start.latitude,
+          longitudeA: start.longitude,
+          latitudeB: destination.latitude,
+          longitudeB: destination.longitude,
+        ) /
+        1000;
+
+    return route.distanceInKm > 3 * straightInKm + 1;
+  }
+
   /// Les réponses arrivées, sans faire attendre la première plus de [_grace].
+  /// Un détour suspect, lui, attend toujours l'avis de l'autre moteur.
   static Future<List<RouteResult>> _collect(
-    List<Future<RouteResult?>> requests,
-  ) async {
+    List<Future<RouteResult?>> requests, {
+    required bool Function(RouteResult route) isDetour,
+  }) async {
     final answers = <RouteResult>[];
     final ready = Completer<void>();
     Timer? grace;
@@ -59,7 +80,10 @@ class RouteService {
         request.then((route) {
           if (route != null) {
             answers.add(route);
-            grace ??= Timer(_grace, finish);
+
+            if (!isDetour(route)) {
+              grace ??= Timer(_grace, finish);
+            }
           }
         }),
       );
