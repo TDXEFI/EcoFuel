@@ -13,7 +13,10 @@ import 'package:flutter/foundation.dart';
 /// sinon. Seuls le temps de route et ce centre demandent un appel à l'API : carburant,
 /// tri et marque se filtrent à l'affichage.
 class NearbyStations extends ChangeNotifier {
-  NearbyStations(this._service);
+  NearbyStations(this._service, {this.livePosition});
+
+  /// Position suivie en direct, plus fraîche que celle du chargement.
+  final UserCoordinates? Function()? livePosition;
 
   final GasStationService _service;
 
@@ -69,7 +72,9 @@ class NearbyStations extends ChangeNotifier {
     try {
       // Autour d'un lieu choisi, les prix n'attendent pas la position.
       final UserCoordinates? coordinates = target == null
-          ? (await _service.currentCoordinates()).orBetter(userCoordinates)
+          ? (await _service.currentCoordinates()).orBetter(
+              livePosition?.call() ?? userCoordinates,
+            )
           : null;
 
       if (target != null) {
@@ -116,6 +121,20 @@ class NearbyStations extends ChangeNotifier {
       _notify();
     } catch (error) {
       debugPrint('Position indisponible : $error');
+    }
+  }
+
+  /// Une première position vague a cherché au mauvais endroit : on recharge
+  /// dès que le GPS en donne une bonne.
+  void correctWith(UserCoordinates position) {
+    final UserCoordinates? used = userCoordinates;
+
+    if (place == null &&
+        used != null &&
+        !used.isPrecise &&
+        position.isPrecise) {
+      userCoordinates = position;
+      load(silent: true);
     }
   }
 

@@ -20,6 +20,11 @@ class LivePosition extends ValueNotifier<UserCoordinates?>
 
   bool _isStarted = false;
 
+  /// Le point affiché, daté de la dernière fois où le GPS l'a confirmé : le
+  /// redater dans [value] redessinerait la carte chaque seconde.
+  UserCoordinates? get confirmed => _confirmed;
+  UserCoordinates? _confirmed;
+
   void start() {
     if (_isStarted) {
       return;
@@ -39,13 +44,19 @@ class LivePosition extends ValueNotifier<UserCoordinates?>
   }
 
   void _onPosition(UserCoordinates next) {
-    final UserCoordinates? known = value;
+    final UserCoordinates? known = _confirmed;
 
-    if (known != null &&
-        (identical(next.orBetter(known), known) || _isJitter(next, known))) {
+    if (known != null && identical(next.orBetter(known), known)) {
       return;
     }
 
+    if (known != null && _isJitter(next, known)) {
+      _confirmed = known.seenAt(next.locatedAt);
+
+      return;
+    }
+
+    _confirmed = next;
     value = next;
   }
 

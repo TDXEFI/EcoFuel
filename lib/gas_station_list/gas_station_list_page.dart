@@ -58,7 +58,10 @@ class _GasStationListPageState extends State<GasStationListPage> {
   /// suit.
   static const Duration _refreshInterval = Duration(minutes: 1);
 
-  late final NearbyStations _nearby = NearbyStations(widget.service);
+  late final NearbyStations _nearby = NearbyStations(
+    widget.service,
+    livePosition: () => _livePosition.confirmed,
+  );
 
   late final LivePosition _livePosition = LivePosition(
     widget.service.watchCoordinates,
@@ -93,6 +96,7 @@ class _GasStationListPageState extends State<GasStationListPage> {
 
     _nearby.addListener(_rebuild);
     _nearby.addListener(_followPosition);
+    _livePosition.addListener(_correctSearch);
     _favorites.addListener(_rebuild);
 
     _favorites.load();
@@ -155,12 +159,18 @@ class _GasStationListPageState extends State<GasStationListPage> {
   void _rebuild() => setState(() {});
 
   UserCoordinates? get _bestKnownPosition =>
-      _livePosition.value ?? _nearby.userCoordinates;
+      _livePosition.confirmed ?? _nearby.userCoordinates;
+
+  void _correctSearch() {
+    if (_livePosition.value case final UserCoordinates position) {
+      _nearby.correctWith(position);
+    }
+  }
 
   /// Le point affiché sur la carte, sans attendre ; sinon, la meilleure
   /// position que l'appareil donne.
   Future<UserCoordinates> _locate() async {
-    final UserCoordinates? live = _livePosition.value;
+    final UserCoordinates? live = _livePosition.confirmed;
 
     if (live != null && live.isPrecise) {
       return live;

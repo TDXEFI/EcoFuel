@@ -1,3 +1,4 @@
+import 'package:ecofuel/gas_station_list/model/geo_distance.dart';
 import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 
@@ -19,6 +20,9 @@ class UserCoordinates {
 
   /// Au-delà, on a pu rouler : mieux vaut une position vague que périmée.
   static const Duration _staleAfter = Duration(minutes: 3);
+
+  /// Sauf si la position vague la confirme : à l'arrêt, le GPS se tait.
+  static const Duration _confirmedStaleAfter = Duration(minutes: 15);
 
   final double latitude;
   final double longitude;
@@ -42,17 +46,35 @@ class UserCoordinates {
     if (known == null ||
         isPrecise ||
         accuracy <= (known.accuracyInMeters ?? 0) ||
-        known._isStale) {
+        known._isOlderThan(
+          _covers(known) ? _confirmedStaleAfter : _staleAfter,
+        )) {
       return this;
     }
 
     return known;
   }
 
-  bool get _isStale {
+  UserCoordinates seenAt(DateTime? time) => UserCoordinates(
+    latitude: latitude,
+    longitude: longitude,
+    accuracyInMeters: accuracyInMeters,
+    locatedAt: time,
+  );
+
+  bool _covers(UserCoordinates other) =>
+      GeoDistance.betweenInMeters(
+        latitudeA: latitude,
+        longitudeA: longitude,
+        latitudeB: other.latitude,
+        longitudeB: other.longitude,
+      ) <=
+      (accuracyInMeters ?? 0);
+
+  bool _isOlderThan(Duration age) {
     final DateTime? time = locatedAt;
 
-    return time != null && DateTime.now().difference(time) > _staleAfter;
+    return time != null && DateTime.now().difference(time) > age;
   }
 }
 

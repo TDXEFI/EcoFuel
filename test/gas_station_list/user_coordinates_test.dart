@@ -25,11 +25,17 @@ void main() {
     expect(fresh.orBetter(null), same(fresh));
   });
 
+  test('à l\'arrêt, une position vague confirme la bonne', () {
+    final gps = fix(20, age: const Duration(minutes: 5));
+
+    expect(fix(450).orBetter(gps), same(gps));
+  });
+
   test('une bonne position finit par être périmée', () {
     final antenna = fix(450);
 
     expect(
-      antenna.orBetter(fix(20, age: const Duration(minutes: 5))),
+      antenna.orBetter(fix(20, age: const Duration(minutes: 20))),
       same(antenna),
     );
   });

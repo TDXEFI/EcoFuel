@@ -87,6 +87,9 @@ class _GasStationMapState extends State<GasStationMap> {
 
   static const double _framePadding = 55;
 
+  /// Assez près pour reconnaître sa rue, assez loin pour voir une station.
+  static const double _userZoom = 14;
+
   /// Hauteur de la carte au dernier rendu.
   double _height = 0;
 
@@ -220,6 +223,45 @@ class _GasStationMapState extends State<GasStationMap> {
     _mapController.fitCamera(fit);
   }
 
+  /// Va sur l'utilisateur, à l'endroit de son point bleu ; une position
+  /// encore vague se corrige dès que l'appareil fait mieux.
+  Future<void> _goToUser() async {
+    final UserCoordinates? known =
+        widget.livePosition?.value ?? widget.lastPosition;
+
+    if (known != null) {
+      _showUserAt(known);
+
+      if (known.isPrecise) {
+        return;
+      }
+    }
+
+    try {
+      final UserCoordinates? fresh = await widget.locate?.call();
+
+      if (mounted && fresh != null) {
+        _showUserAt(fresh);
+      }
+    } catch (_) {
+      if (mounted && known == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Votre position reste introuvable.')),
+        );
+      }
+    }
+  }
+
+  void _showUserAt(UserCoordinates position) {
+    final EdgeInsets covered = widget.framingInsets;
+
+    _mapController.move(
+      LatLng(position.latitude, position.longitude),
+      math.max(_mapController.camera.zoom, _userZoom),
+      offset: Offset(0, (covered.top - covered.bottom) / 2),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
@@ -248,7 +290,7 @@ class _GasStationMapState extends State<GasStationMap> {
                 builder: (context, insets, child) =>
                     Padding(padding: insets, child: child),
                 child: GasStationMapOverlays(
-                  onRecenter: _centerMap,
+                  onRecenter: _goToUser,
                   onFavoritesTap: widget.onFavoritesTap,
                   onPreferencesTap: widget.onPreferencesTap,
                 ),
