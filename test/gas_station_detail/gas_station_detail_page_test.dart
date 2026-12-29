@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:ecofuel/gas_station_detail/gas_station_detail_page.dart';
 import 'package:ecofuel/gas_station_detail/service/directions_launcher.dart';
 import 'package:ecofuel/gas_station_list/enum/fuel_type.dart';
@@ -135,19 +137,44 @@ void main() {
       expect(find.text('Itinéraire'), findsOneWidget);
     });
 
-    testWidgets('part de la position du moment, pas de celle de la liste', (
-      tester,
-    ) async {
+    testWidgets('n\'attend pas le GPS pour donner une durée', (tester) async {
+      final routes = _RecordingRouteService();
+      final gps = Completer<UserCoordinates>();
+      const vague = UserCoordinates(
+        latitude: 47.2184,
+        longitude: -1.5536,
+        accuracyInMeters: 300,
+      );
+
+      await pumpDetail(
+        tester,
+        routeService: routes,
+        known: vague,
+        locate: () => gps.future,
+      );
+      expect(find.text('Itinéraire · env. 3 min'), findsOneWidget);
+
+      gps.complete(
+        const UserCoordinates(
+          latitude: 47.19,
+          longitude: -1.55,
+          accuracyInMeters: 15,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(routes.starts.map((start) => start.latitude), [47.2184, 47.19]);
+    });
+
+    testWidgets('ne redemande pas une position déjà précise', (tester) async {
       final routes = _RecordingRouteService();
 
       await pumpDetail(
         tester,
         routeService: routes,
-        locate: () async =>
-            const UserCoordinates(latitude: 47.19, longitude: -1.55),
+        locate: () async => fail('position redemandée'),
       );
 
-      expect(routes.starts.single.latitude, 47.19);
+      expect(routes.starts, [coordinates]);
     });
 
     testWidgets('garde la dernière position si la nouvelle manque', (
@@ -182,6 +209,7 @@ void main() {
       await pumpDetail(
         tester,
         routeService: routes,
+        known: null,
         locate: () async => const UserCoordinates(
           latitude: 47.19,
           longitude: -1.55,

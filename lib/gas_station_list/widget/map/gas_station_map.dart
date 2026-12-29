@@ -162,7 +162,7 @@ class _GasStationMapState extends State<GasStationMap> {
       station: station,
       fuel: widget.fuel,
       travelTime: widget.travelTime,
-      userCoordinates: widget.lastPosition,
+      userCoordinates: widget.livePosition?.value ?? widget.lastPosition,
       locate: widget.locate,
       isCheapest: station.id == _selection.cheapest?.id,
       routeService: widget.routeService,

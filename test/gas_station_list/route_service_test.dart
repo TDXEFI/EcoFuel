@@ -67,6 +67,27 @@ void main() {
     expect(request['locations'][1], {'lat': 45.893, 'lon': 4.822});
   });
 
+  test('n\'attend pas un moteur qui traîne', () async {
+    final watch = Stopwatch()..start();
+    final route =
+        await RouteService(
+          client: MockClient((request) async {
+            if (request.url.host != 'data.geopf.fr') {
+              await Future<void>.delayed(const Duration(seconds: 5));
+            }
+
+            return http.Response(ignDetour, 200);
+          }),
+        ).fetchRoute(
+          start: start,
+          destinationLatitude: 45.893,
+          destinationLongitude: 4.822,
+        );
+
+    expect(route.distanceInKm, 29.1);
+    expect(watch.elapsed, lessThan(const Duration(seconds: 3)));
+  });
+
   test('échoue quand aucun moteur ne répond', () {
     expect(fetch(ign: failure, osm: failure), throwsException);
     expect(fetch(ign: '{}', osm: '{}'), throwsException);

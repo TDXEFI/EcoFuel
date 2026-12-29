@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:ecofuel/gas_station_list/model/route_result.dart';
@@ -15,6 +16,8 @@ class RouteService {
 
   static const String _ignUrl = 'https://data.geopf.fr/navigation/itineraire';
 
+  static const Duration _grace = Duration(milliseconds: 1500);
+
   /// N'existe que pour les tests.
   final http.Client? _client;
 
@@ -28,13 +31,45 @@ class RouteService {
       longitude: destinationLongitude,
     );
 
-    final List<RouteResult?> answers = await Future.wait([
+    final List<RouteResult> answers = await _collect([
       _ask(_ignUri(start, destination), _readIgn),
       _ask(StreetRouter.route(start, destination), _readStreetRouter),
     ]);
 
-    return answers.nonNulls.fold<RouteResult?>(null, _faster) ??
+    return answers.fold<RouteResult?>(null, _faster) ??
         (throw Exception('Aucun itinéraire disponible'));
+  }
+
+  /// Les réponses arrivées, sans faire attendre la première plus de [_grace].
+  static Future<List<RouteResult>> _collect(
+    List<Future<RouteResult?>> requests,
+  ) async {
+    final answers = <RouteResult>[];
+    final ready = Completer<void>();
+    Timer? grace;
+
+    void finish() {
+      if (!ready.isCompleted) {
+        ready.complete();
+      }
+    }
+
+    for (final request in requests) {
+      unawaited(
+        request.then((route) {
+          if (route != null) {
+            answers.add(route);
+            grace ??= Timer(_grace, finish);
+          }
+        }),
+      );
+    }
+
+    unawaited(Future.wait(requests).then((_) => finish()));
+    await ready.future;
+    grace?.cancel();
+
+    return [...answers];
   }
 
   static RouteResult _faster(RouteResult? best, RouteResult route) =>

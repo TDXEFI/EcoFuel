@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:ecofuel/gas_station_detail/formatter/price_freshness_formatter.dart';
 import 'package:ecofuel/gas_station_detail/formatter/station_service_formatter.dart';
 import 'package:ecofuel/gas_station_detail/service/directions_launcher.dart';
@@ -97,6 +99,9 @@ class _GasStationDetailPageState extends State<GasStationDetailPage> {
 
   static const Duration _locateLimit = Duration(seconds: 10);
 
+  /// Une réponse plus ancienne ne doit pas remplacer la dernière demandée.
+  int _lastRequest = 0;
+
   /// Une position trop vague ne donne aucune durée, plutôt qu'une fausse.
   bool _isPositionRough = false;
 
@@ -111,19 +116,44 @@ class _GasStationDetailPageState extends State<GasStationDetailPage> {
     _loadRouteDuration();
   }
 
-  /// La durée n'est qu'un complément : en cas d'échec, la fiche s'en passe.
+  /// La durée s'affiche aussitôt depuis la dernière position connue ; si elle
+  /// n'est pas précise, une meilleure la corrige en arrière-plan.
   Future<void> _loadRouteDuration() async {
-    final UserCoordinates? start = await _currentPosition();
+    final UserCoordinates? known = widget.userCoordinates;
+    final bool isUsable = known != null && !known.isRough;
 
-    if (start == null || !mounted) {
+    if (isUsable) {
+      unawaited(_showRouteFrom(known));
+
+      if (known.isPrecise) {
+        return;
+      }
+    }
+
+    final UserCoordinates? fresh = await _askPosition();
+
+    if (fresh == null || !mounted) {
       return;
     }
 
-    if (start.isRough) {
-      setState(() => _isPositionRough = true);
-
-      return;
+    if (fresh.isRough) {
+      setState(() => _isPositionRough = !isUsable);
+    } else if (!isUsable || fresh.isPrecise) {
+      await _showRouteFrom(fresh);
     }
+  }
+
+  Future<UserCoordinates?> _askPosition() async {
+    try {
+      return await widget.locate?.call().timeout(_locateLimit);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// La durée n'est qu'un complément : en cas d'échec, la fiche s'en passe.
+  Future<void> _showRouteFrom(UserCoordinates start) async {
+    final int request = ++_lastRequest;
 
     try {
       final RouteResult route = await widget.routeService.fetchRoute(
@@ -132,24 +162,11 @@ class _GasStationDetailPageState extends State<GasStationDetailPage> {
         destinationLongitude: _station.longitude,
       );
 
-      if (!mounted) {
-        return;
+      if (mounted && request == _lastRequest) {
+        setState(() => _route = route);
       }
-
-      setState(() => _route = route);
     } catch (_) {
       return;
-    }
-  }
-
-  /// Google Maps part de la position du moment : la durée aussi, sinon les
-  /// deux ne parlent pas du même trajet.
-  Future<UserCoordinates?> _currentPosition() async {
-    try {
-      return await widget.locate?.call().timeout(_locateLimit) ??
-          widget.userCoordinates;
-    } catch (_) {
-      return widget.userCoordinates;
     }
   }
 
