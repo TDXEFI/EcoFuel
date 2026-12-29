@@ -17,15 +17,6 @@ abstract final class StreetRouter {
         'directions_type': 'none',
       });
 
-  static Uri reachableWithin(UserCoordinates center, int minutes) =>
-      _uri('/isochrone', {
-        'locations': [_onStreet(center)],
-        'contours': [
-          {'time': minutes},
-        ],
-        'polygons': true,
-      });
-
   /// Tous les trajets de [start] vers [destinations] en une requête.
   static Uri distances(
     UserCoordinates start,

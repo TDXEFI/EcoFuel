@@ -24,6 +24,7 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.onSelected,
     required this.shadow,
     required this.favorite,
+    required this.warning,
   });
 
   static const AppColors light = AppColors(
@@ -42,6 +43,7 @@ class AppColors extends ThemeExtension<AppColors> {
     onSelected: Color.fromRGBO(255, 255, 255, 1),
     shadow: Color.fromRGBO(14, 18, 17, 1),
     favorite: Color.fromRGBO(199, 119, 0, 1),
+    warning: Color.fromRGBO(168, 84, 0, 1),
   );
 
   /// Les surfaces s'éclaircissent à mesure qu'elles montent, comme sur
@@ -63,6 +65,7 @@ class AppColors extends ThemeExtension<AppColors> {
     onSelected: Color.fromRGBO(14, 18, 17, 1),
     shadow: Color.fromRGBO(0, 0, 0, 1),
     favorite: Color.fromRGBO(255, 183, 77, 1),
+    warning: Color.fromRGBO(255, 167, 64, 1),
   );
 
   final Color primary;
@@ -75,7 +78,7 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color onSurface;
 
   /// Piste du sélecteur de carburant, pastilles de tri non sélectionnées et
-  /// bouton de temps de route.
+  /// bouton de rayon.
   final Color surfaceMuted;
 
   /// Libellé d'un carburant non sélectionné.
@@ -104,6 +107,9 @@ class AppColors extends ThemeExtension<AppColors> {
   /// sur le blanc des cartes, éclairci en sombre pour se lire sur leur gris.
   final Color favorite;
 
+  /// Texte signalant un prix à vérifier.
+  final Color warning;
+
   @override
   AppColors copyWith({
     Color? primary,
@@ -121,6 +127,7 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? onSelected,
     Color? shadow,
     Color? favorite,
+    Color? warning,
   }) {
     return AppColors(
       primary: primary ?? this.primary,
@@ -138,6 +145,7 @@ class AppColors extends ThemeExtension<AppColors> {
       onSelected: onSelected ?? this.onSelected,
       shadow: shadow ?? this.shadow,
       favorite: favorite ?? this.favorite,
+      warning: warning ?? this.warning,
     );
   }
 
@@ -166,6 +174,7 @@ class AppColors extends ThemeExtension<AppColors> {
       onSelected: mix(onSelected, other.onSelected),
       shadow: mix(shadow, other.shadow),
       favorite: mix(favorite, other.favorite),
+      warning: mix(warning, other.warning),
     );
   }
 }

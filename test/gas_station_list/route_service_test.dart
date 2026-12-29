@@ -1,8 +1,6 @@
 import 'dart:convert';
 
-import 'package:ecofuel/gas_station_list/enum/travel_time.dart';
 import 'package:ecofuel/gas_station_list/model/route_result.dart';
-import 'package:ecofuel/gas_station_list/service/reachable_area_source.dart';
 import 'package:ecofuel/gas_station_list/service/route_service.dart';
 import 'package:ecofuel/gas_station_list/service/user_locator.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,8 +10,6 @@ import 'package:http/testing.dart';
 void main() {
   const start = UserCoordinates(latitude: 45.90235, longitude: 4.81425);
   const failure = '{"error":"panne"}';
-  const triangle = '[[[4.80,45.80],[4.90,45.80],[4.85,45.95],[4.80,45.80]]]';
-
   late List<Uri> asked;
 
   setUp(() => asked = []);
@@ -99,21 +95,5 @@ void main() {
   test('échoue quand aucun moteur ne répond', () {
     expect(fetch(ign: failure, osm: failure), throwsException);
     expect(fetch(ign: '{}', osm: '{}'), throwsException);
-  });
-
-  test('cherche la zone depuis la rue, puis à l\'IGN en secours', () async {
-    const osm =
-        '{"features":[{"geometry":{"type":"Polygon","coordinates":$triangle}}]}';
-    const ign = '{"geometry":{"type":"Polygon","coordinates":$triangle}}';
-
-    for (final body in [osm, failure]) {
-      asked.clear();
-      final area = await OnlineReachableAreaSource(
-        client: answering(ign: ign, osm: body),
-      ).around(start, TravelTime.tenMinutes);
-
-      expect(area?.outline, hasLength(4));
-      expect(asked, hasLength(body == osm ? 1 : 2));
-    }
   });
 }

@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:ecofuel/gas_station_list/enum/fuel_type.dart';
-import 'package:ecofuel/gas_station_list/enum/travel_time.dart';
+import 'package:ecofuel/gas_station_list/enum/search_radius.dart';
 import 'package:ecofuel/place_search/model/search_place.dart';
 import 'package:ecofuel/preferences/enum/saved_place.dart';
 import 'package:ecofuel/preferences/model/user_preferences.dart';
@@ -21,6 +21,9 @@ abstract interface class UserPreferencesStore {
 enum _PreferenceKey {
   preferredFuel,
   secondFuel,
+  searchRadius,
+
+  /// Temps de route, remplacé par [searchRadius] : lu seulement.
   travelTime,
   homePlace,
   workPlace;
@@ -42,10 +45,9 @@ class DeviceUserPreferencesStore implements UserPreferencesStore {
   Future<UserPreferences?> load() async {
     final FuelType? fuel = FuelType.values
         .asNameMap()[await _read(_PreferenceKey.preferredFuel)];
-    final TravelTime? travelTime = TravelTime.values
-        .asNameMap()[await _read(_PreferenceKey.travelTime)];
+    final SearchRadius? radius = await _readRadius();
 
-    if (fuel == null || travelTime == null) {
+    if (fuel == null || radius == null) {
       return null;
     }
 
@@ -53,7 +55,7 @@ class DeviceUserPreferencesStore implements UserPreferencesStore {
       fuel: fuel,
       secondFuel: FuelType.values
           .asNameMap()[await _read(_PreferenceKey.secondFuel)],
-      travelTime: travelTime,
+      radius: radius,
       places: {
         for (final kind in SavedPlace.values) kind: ?await _readPlace(kind),
       },
@@ -65,7 +67,7 @@ class DeviceUserPreferencesStore implements UserPreferencesStore {
     final FuelType? secondFuel = preferences.secondFuel;
 
     await _write(_PreferenceKey.preferredFuel, preferences.fuel);
-    await _write(_PreferenceKey.travelTime, preferences.travelTime);
+    await _write(_PreferenceKey.searchRadius, preferences.radius);
 
     if (secondFuel == null) {
       await _preferences.remove(_PreferenceKey.secondFuel.name);
@@ -77,6 +79,20 @@ class DeviceUserPreferencesStore implements UserPreferencesStore {
       await _savePlace(kind, preferences.places[kind]);
     }
   }
+
+  /// Un appareil réglé en minutes garde un rayon proche de ce qu'il voyait,
+  /// sans qu'on lui repose les questions.
+  Future<SearchRadius?> _readRadius() async =>
+      SearchRadius.values.asNameMap()[await _read(
+        _PreferenceKey.searchRadius,
+      )] ??
+      switch (await _read(_PreferenceKey.travelTime)) {
+        'tenMinutes' => SearchRadius.fiveKm,
+        'fifteenMinutes' => SearchRadius.tenKm,
+        'twentyMinutes' => SearchRadius.tenKm,
+        'thirtyMinutes' => SearchRadius.twentyKm,
+        _ => null,
+      };
 
   /// Une adresse illisible se redemande sans perdre les autres réglages.
   Future<SearchPlace?> _readPlace(SavedPlace kind) async {

@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:ecofuel/gas_station_list/enum/travel_time.dart';
+import 'package:ecofuel/gas_station_list/enum/search_radius.dart';
 import 'package:ecofuel/gas_station_list/model/gas_station.dart';
 import 'package:ecofuel/gas_station_list/service/gas_station_service.dart';
 import 'package:ecofuel/gas_station_list/service/user_locator.dart';
@@ -10,7 +10,7 @@ import 'package:flutter/foundation.dart';
 /// Les stations autour du centre de recherche, et l'état de leur chargement.
 ///
 /// Le centre est le lieu cherché s'il y en a un, la position de l'utilisateur
-/// sinon. Seuls le temps de route et ce centre demandent un appel à l'API : carburant,
+/// sinon. Seuls le rayon et ce centre demandent un appel à l'API : carburant,
 /// tri et marque se filtrent à l'affichage.
 class NearbyStations extends ChangeNotifier {
   NearbyStations(this._service, {this.livePosition});
@@ -31,7 +31,7 @@ class NearbyStations extends ChangeNotifier {
   /// lieu cherché.
   UserCoordinates? get origin => userCoordinates ?? place?.coordinates;
 
-  TravelTime travelTime = TravelTime.fifteenMinutes;
+  SearchRadius radius = SearchRadius.tenKm;
 
   /// Lieu cherché à la place de la position de l'utilisateur ; `null` autour
   /// de lui. Le rafraîchissement automatique y reste fixé.
@@ -82,7 +82,7 @@ class NearbyStations extends ChangeNotifier {
       }
 
       final List<GasStation> loaded = await _service.fetchNearbyStations(
-        travelTime: travelTime,
+        radius: radius,
         coordinates: target?.coordinates ?? coordinates,
       );
 
@@ -138,24 +138,21 @@ class NearbyStations extends ChangeNotifier {
     }
   }
 
-  /// Change de temps de route : la zone de recherche change, on recharge.
-  Future<void> changeTravelTime(TravelTime newTravelTime) async {
-    if (newTravelTime == travelTime) {
+  /// Change de rayon : la zone de recherche change, on recharge.
+  Future<void> changeRadius(SearchRadius newRadius) async {
+    if (newRadius == radius) {
       return;
     }
 
-    travelTime = newTravelTime;
+    radius = newRadius;
 
     await load();
   }
 
   /// Cherche autour de [newPlace], ou autour de l'utilisateur s'il est nul.
-  Future<void> searchAround(
-    SearchPlace? newPlace, {
-    TravelTime? newTravelTime,
-  }) {
+  Future<void> searchAround(SearchPlace? newPlace, {SearchRadius? newRadius}) {
     place = newPlace;
-    travelTime = newTravelTime ?? travelTime;
+    radius = newRadius ?? radius;
 
     return load();
   }

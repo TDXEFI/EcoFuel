@@ -1,5 +1,5 @@
 import 'package:ecofuel/gas_station_list/enum/fuel_type.dart';
-import 'package:ecofuel/gas_station_list/enum/travel_time.dart';
+import 'package:ecofuel/gas_station_list/enum/search_radius.dart';
 import 'package:ecofuel/place_search/model/search_place.dart';
 import 'package:ecofuel/place_search/model/station_search.dart';
 import 'package:ecofuel/place_search/service/place_search_service.dart';
@@ -17,7 +17,7 @@ void main() {
 
   const aroundMe = StationSearch(
     place: null,
-    travelTime: TravelTime.tenMinutes,
+    radius: SearchRadius.fiveKm,
     fuel: FuelType.e10,
   );
 
@@ -57,7 +57,7 @@ void main() {
   }
 
   group('PlaceSearchSheet', () {
-    testWidgets('valide le lieu, le temps de route et le carburant choisis', (
+    testWidgets('valide le lieu, le rayon et le carburant choisis', (
       tester,
     ) async {
       final search = await openSheet(
@@ -70,14 +70,14 @@ void main() {
       await tester.tap(find.text('Lyon'));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('20 min'));
+      await tester.tap(find.text('20 km'));
       await tester.tap(find.text('SP98'));
       await tester.pump();
       await tester.tap(find.text('Voir les stations'));
       await tester.pumpAndSettle();
 
       expect(search()!.place, lyon);
-      expect(search()!.travelTime, TravelTime.twentyMinutes);
+      expect(search()!.radius, SearchRadius.twentyKm);
       expect(search()!.fuel, FuelType.sp98);
     });
 
@@ -87,7 +87,7 @@ void main() {
         const _FakePlaceSearchService([lyon]),
         initial: const StationSearch(
           place: lyon,
-          travelTime: TravelTime.fifteenMinutes,
+          radius: SearchRadius.tenKm,
           fuel: FuelType.diesel,
         ),
       );
@@ -97,7 +97,7 @@ void main() {
       await tester.tap(find.text('Voir les stations'));
       await tester.pumpAndSettle();
 
-      expect(search()!.travelTime, TravelTime.fifteenMinutes);
+      expect(search()!.radius, SearchRadius.tenKm);
       expect(search()!.fuel, FuelType.diesel);
     });
 
@@ -107,7 +107,7 @@ void main() {
         const _FakePlaceSearchService([lyon]),
         initial: const StationSearch(
           place: lyon,
-          travelTime: TravelTime.tenMinutes,
+          radius: SearchRadius.fiveKm,
           fuel: FuelType.e10,
         ),
       );

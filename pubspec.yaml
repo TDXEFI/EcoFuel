@@ -64,10 +64,10 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
-  # Enseignes des stations relevées dans OpenStreetMap, régénérées par
-  # tool/generate_station_brands.dart.
+  # Enseignes des stations relevées sur prix-carburants.gouv.fr, régénérées par
+  # tool/generate_official_brands.dart.
   assets:
-    - assets/station_brands.json
+    - assets/official_brands.json
 
   # To add assets to your application, add an assets section, like this:
   # assets:

@@ -126,7 +126,7 @@ class _GasStationListPageState extends State<GasStationListPage> {
 
   void _search(UserPreferences preferences) {
     setState(() => _selectFuel(preferences.fuel));
-    _nearby.travelTime = preferences.travelTime;
+    _nearby.radius = preferences.radius;
     _nearby.load();
   }
 
@@ -248,14 +248,14 @@ class _GasStationListPageState extends State<GasStationListPage> {
 
   void _onBrandChanged(String? brand) => setState(() => _selectedBrand = brand);
 
-  /// Change le lieu, le temps de route et le carburant de la recherche d'un coup.
+  /// Change le lieu, le rayon et le carburant de la recherche d'un coup.
   Future<void> _choosePlace() async {
     final StationSearch? search = await showPlaceSearchSheet(
       context,
       service: widget.placeSearch,
       initial: StationSearch(
         place: _nearby.place,
-        travelTime: _nearby.travelTime,
+        radius: _nearby.radius,
         fuel: _selectedFuel,
       ),
     );
@@ -263,10 +263,7 @@ class _GasStationListPageState extends State<GasStationListPage> {
     if (search != null && mounted) {
       setState(() => _selectFuel(search.fuel));
 
-      await _nearby.searchAround(
-        search.place,
-        newTravelTime: search.travelTime,
-      );
+      await _nearby.searchAround(search.place, newRadius: search.radius);
     }
   }
 
@@ -282,7 +279,7 @@ class _GasStationListPageState extends State<GasStationListPage> {
       context,
       station: station,
       fuel: _selectedFuel,
-      travelTime: _nearby.travelTime,
+      radius: _nearby.radius,
       userCoordinates: _bestKnownPosition,
       locate: _locate,
       isCheapest: isCheapest,
@@ -303,7 +300,7 @@ class _GasStationListPageState extends State<GasStationListPage> {
       favorites: _favorites,
       service: widget.service,
       fuel: _selectedFuel,
-      travelTime: _nearby.travelTime,
+      radius: _nearby.radius,
       userCoordinates: coordinates,
       lastPosition: _bestKnownPosition,
       locate: _locate,
@@ -360,8 +357,8 @@ class _GasStationListPageState extends State<GasStationListPage> {
                 onRefresh: _nearby.load,
                 listHeader: GasStationListPanel(
                   title: _headerTitle(groups.length),
-                  selectedTravelTime: _nearby.travelTime,
-                  onTravelTimeChanged: _nearby.changeTravelTime,
+                  selectedRadius: _nearby.radius,
+                  onRadiusChanged: _nearby.changeRadius,
                   sortCriterion: _sortCriterion,
                   selectedFuel: _selectedFuel,
                   onSortChanged: _onSortChanged,
@@ -387,8 +384,8 @@ class _GasStationListPageState extends State<GasStationListPage> {
                   onPlaceCleared: _nearby.place == null
                       ? null
                       : () => _nearby.searchAround(null),
-                  selectedTravelTime: _nearby.travelTime,
-                  onTravelTimeChanged: _nearby.changeTravelTime,
+                  selectedRadius: _nearby.radius,
+                  onRadiusChanged: _nearby.changeRadius,
                   selectedFuel: _selectedFuel,
                   onFuelChanged: _onFuelChanged,
                   sortCriterion: _sortCriterion,
@@ -405,7 +402,7 @@ class _GasStationListPageState extends State<GasStationListPage> {
                     GasStationMapBackground(
                       stations: [for (final group in groups) ...group.stations],
                       fuel: _selectedFuel,
-                      travelTime: _nearby.travelTime,
+                      radius: _nearby.radius,
                       userCoordinates: _nearby.userCoordinates,
                       locate: _locate,
                       livePosition: _livePosition,
@@ -420,7 +417,7 @@ class _GasStationListPageState extends State<GasStationListPage> {
                   groups: groups,
                   fuel: _selectedFuel,
                   secondFuel: preferences.companionOf(_selectedFuel),
-                  travelTime: _nearby.travelTime,
+                  radius: _nearby.radius,
                   peekKey: peekKey,
                   maxPriceInCents: _maxPriceInCents,
                   updatedAt: _nearby.lastUpdatedAt,

@@ -1,5 +1,5 @@
 import 'package:ecofuel/gas_station_list/enum/fuel_type.dart';
-import 'package:ecofuel/gas_station_list/enum/travel_time.dart';
+import 'package:ecofuel/gas_station_list/enum/search_radius.dart';
 import 'package:ecofuel/gas_station_list/model/gas_station.dart';
 import 'package:ecofuel/gas_station_list/model/gas_station_group.dart';
 import 'package:ecofuel/gas_station_list/model/price_filter.dart';
@@ -18,7 +18,7 @@ class StationSheetContent extends StatelessWidget {
     required this.isLoading,
     required this.groups,
     required this.fuel,
-    required this.travelTime,
+    required this.radius,
     required this.peekKey,
     required this.onRetry,
     required this.onStationTap,
@@ -38,7 +38,7 @@ class StationSheetContent extends StatelessWidget {
 
   /// Prix maximum choisi, rappelé quand il ne laisse aucune station.
   final int? maxPriceInCents;
-  final TravelTime travelTime;
+  final SearchRadius radius;
   final Key peekKey;
   final VoidCallback onRetry;
   final GasStationTapCallback onStationTap;
@@ -72,7 +72,7 @@ class StationSheetContent extends StatelessWidget {
             message:
                 'Aucune station proposant du ${fuel.label} '
                 '$_priceText'
-                'à moins de ${travelTime.label}.',
+                'à moins de ${radius.label}.',
             onRetry: onRetry,
           ),
         ),

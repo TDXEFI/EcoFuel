@@ -30,7 +30,7 @@ void main() {
       expect(station.postalCode, '44300');
       expect(
         station.priceUpdatedAtFor(FuelType.e10),
-        DateTime.utc(2026, 10, 1, 9, 35, 47),
+        DateTime.utc(2026, 10, 1, 7, 35, 47),
       );
       expect(station.priceUpdatedAtFor(FuelType.sp95), isNull);
       expect(station.services, ['Station de gonflage', 'Lavage manuel']);

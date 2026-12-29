@@ -1,5 +1,5 @@
 import 'package:ecofuel/gas_station_list/enum/fuel_type.dart';
-import 'package:ecofuel/gas_station_list/enum/travel_time.dart';
+import 'package:ecofuel/gas_station_list/enum/search_radius.dart';
 import 'package:ecofuel/place_search/model/search_place.dart';
 import 'package:ecofuel/place_search/service/place_search_service.dart';
 import 'package:ecofuel/preferences/enum/saved_place.dart';
@@ -28,7 +28,7 @@ const _work = SearchPlace(
 UserPreferences _preferences(Map<SavedPlace, SearchPlace> places) =>
     UserPreferences(
       fuel: FuelType.e10,
-      travelTime: TravelTime.fifteenMinutes,
+      radius: SearchRadius.tenKm,
       places: places,
     );
 
@@ -105,7 +105,7 @@ void main() {
     await tester.tap(find.text('Maison'));
     await tester.pumpAndSettle();
     expect(fake.lastCoordinates!.latitude, _home.latitude);
-    expect(find.text('Maison · 15 min'), findsOneWidget);
+    expect(find.text('Maison · 10 km'), findsOneWidget);
 
     await tester.tap(find.text('Travail'));
     await tester.pumpAndSettle();
@@ -153,7 +153,7 @@ void main() {
 
     expect(store.saved!.places, isEmpty);
     expect(fake.lastCoordinates!.latitude, 47.2184);
-    expect(find.text('Autour de moi · 15 min'), findsOneWidget);
+    expect(find.text('Autour de moi · 10 km'), findsOneWidget);
   });
 
   testWidgets('position introuvable : la maison reste proposée', (
@@ -173,7 +173,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(fake.lastCoordinates!.latitude, _home.latitude);
-    expect(find.text('Maison · 15 min'), findsOneWidget);
+    expect(find.text('Maison · 10 km'), findsOneWidget);
   });
 
   test('garde les adresses sur l\'appareil', () async {

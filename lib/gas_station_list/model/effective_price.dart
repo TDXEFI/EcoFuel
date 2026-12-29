@@ -55,10 +55,14 @@ abstract final class EffectivePrice {
   }
 
   /// Compare deux stations sur leur prix effectif, la plus proche l'emportant
-  /// à égalité. Les stations sans prix pour [fuel] sont reléguées en fin de
-  /// liste.
+  /// à égalité. Les prix anciens passent après les autres, et les stations sans
+  /// prix pour [fuel] ferment la liste.
   static Comparator<GasStation> comparatorFor(FuelType fuel) {
     return (a, b) {
+      if (a.hasOldPrice(fuel) != b.hasOldPrice(fuel)) {
+        return a.hasOldPrice(fuel) ? 1 : -1;
+      }
+
       final double priceA = forStation(a, fuel) ?? double.infinity;
       final double priceB = forStation(b, fuel) ?? double.infinity;
 

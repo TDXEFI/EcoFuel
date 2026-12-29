@@ -1,5 +1,5 @@
 import 'package:ecofuel/gas_station_list/enum/fuel_type.dart';
-import 'package:ecofuel/gas_station_list/enum/travel_time.dart';
+import 'package:ecofuel/gas_station_list/enum/search_radius.dart';
 import 'package:ecofuel/gas_station_list/model/gas_station.dart';
 import 'package:ecofuel/preferences/model/user_preferences.dart';
 import 'package:ecofuel/preferences/service/user_preferences_store.dart';
@@ -55,14 +55,14 @@ void main() {
     expect(find.text('2 · SP98'), findsOneWidget);
     expect(find.text('E85'), findsOneWidget);
 
-    await tester.tap(find.text('30 min'));
+    await tester.tap(find.text('30 km'));
     await tester.pump();
     await tester.tap(submit);
     await tester.pumpAndSettle();
 
     expect(store.saved!.fuel, FuelType.diesel);
     expect(store.saved!.secondFuel, FuelType.sp98);
-    expect(service.lastTravelTime, TravelTime.thirtyMinutes);
+    expect(service.lastRadius, SearchRadius.thirtyKm);
     expect(find.textContaining('1,834'), findsWidgets);
     expect(find.text('SP98 1,999 €'), findsOneWidget);
 
@@ -72,7 +72,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Bienvenue sur EcoFuel'), findsNothing);
-    expect(find.text('Autour de moi · 30 min'), findsOneWidget);
+    expect(find.text('Autour de moi · 30 km'), findsOneWidget);
   });
 
   testWidgets('signale la rupture du second carburant', (tester) async {
@@ -87,7 +87,7 @@ void main() {
         const UserPreferences(
           fuel: FuelType.diesel,
           secondFuel: FuelType.sp98,
-          travelTime: TravelTime.tenMinutes,
+          radius: SearchRadius.fiveKm,
         ),
       ),
     );
@@ -99,24 +99,40 @@ void main() {
   testWidgets('change les réglages depuis la carte', (tester) async {
     final service = FakeGasStationService(stations: [_station()]);
     final store = InMemoryUserPreferencesStore(
-      const UserPreferences(
-        fuel: FuelType.diesel,
-        travelTime: TravelTime.tenMinutes,
-      ),
+      const UserPreferences(fuel: FuelType.diesel, radius: SearchRadius.fiveKm),
     );
 
     await pumpGasStationListPage(tester, service, preferencesStore: store);
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Mes réglages'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('20 min'));
+    await tester.tap(find.text('20 km'));
     await tester.pump();
     await tester.tap(find.text('Voir les stations'));
     await tester.pumpAndSettle();
 
-    expect(store.saved!.travelTime, TravelTime.twentyMinutes);
+    expect(store.saved!.radius, SearchRadius.twentyKm);
     expect(store.saved!.fuel, FuelType.diesel);
-    expect(service.lastTravelTime, TravelTime.twentyMinutes);
+    expect(service.lastRadius, SearchRadius.twentyKm);
+  });
+
+  test('reprend un appareil réglé en minutes', () async {
+    SharedPreferencesAsyncPlatform.instance =
+        InMemorySharedPreferencesAsync.withData({
+          'preferredFuel': 'diesel',
+          'travelTime': 'fifteenMinutes',
+        });
+    final store = DeviceUserPreferencesStore(SharedPreferencesAsync());
+
+    expect((await store.load())!.radius, SearchRadius.tenKm);
+
+    await store.save(
+      const UserPreferences(
+        fuel: FuelType.diesel,
+        radius: SearchRadius.thirtyKm,
+      ),
+    );
+    expect((await store.load())!.radius, SearchRadius.thirtyKm);
   });
 
   test('garde les réglages sur l\'appareil', () async {
@@ -130,20 +146,17 @@ void main() {
       const UserPreferences(
         fuel: FuelType.e85,
         secondFuel: FuelType.e10,
-        travelTime: TravelTime.twentyMinutes,
+        radius: SearchRadius.twentyKm,
       ),
     );
     expect((await store.load())!.secondFuel, FuelType.e10);
 
     await store.save(
-      const UserPreferences(
-        fuel: FuelType.e85,
-        travelTime: TravelTime.twentyMinutes,
-      ),
+      const UserPreferences(fuel: FuelType.e85, radius: SearchRadius.twentyKm),
     );
     final reloaded = await store.load();
     expect(reloaded!.fuel, FuelType.e85);
     expect(reloaded.secondFuel, isNull);
-    expect(reloaded.travelTime, TravelTime.twentyMinutes);
+    expect(reloaded.radius, SearchRadius.twentyKm);
   });
 }

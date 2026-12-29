@@ -1,6 +1,6 @@
 import 'package:ecofuel/favorites/service/favorite_stations_store.dart';
 import 'package:ecofuel/gas_station_list/enum/fuel_type.dart';
-import 'package:ecofuel/gas_station_list/enum/travel_time.dart';
+import 'package:ecofuel/gas_station_list/enum/search_radius.dart';
 import 'package:ecofuel/preferences/model/user_preferences.dart';
 import 'package:ecofuel/preferences/service/user_preferences_store.dart';
 import 'package:ecofuel/gas_station_list/gas_station_list_page.dart';
@@ -29,7 +29,7 @@ Future<void> pumpGasStationListPage(
             InMemoryUserPreferencesStore(
               const UserPreferences(
                 fuel: FuelType.e10,
-                travelTime: TravelTime.fifteenMinutes,
+                radius: SearchRadius.tenKm,
               ),
             ),
       ),
@@ -88,8 +88,8 @@ class FakeGasStationService implements GasStationService {
   /// ont été demandées.
   int callCount = 0;
 
-  /// Dernier temps de route reçu.
-  TravelTime? lastTravelTime;
+  /// Dernier rayon reçu.
+  SearchRadius? lastRadius;
 
   /// Dernier centre de recherche reçu.
   UserCoordinates? lastCoordinates;
@@ -114,12 +114,12 @@ class FakeGasStationService implements GasStationService {
   /// Simule la récupération des stations.
   @override
   Future<List<GasStation>> fetchNearbyStations({
-    required TravelTime travelTime,
+    required SearchRadius radius,
     UserCoordinates? coordinates,
   }) async {
     callCount++;
 
-    lastTravelTime = travelTime;
+    lastRadius = radius;
 
     lastCoordinates = coordinates;
 

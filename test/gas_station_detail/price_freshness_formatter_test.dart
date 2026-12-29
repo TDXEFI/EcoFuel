@@ -20,8 +20,11 @@ void main() {
     });
 
     test('compte en jours au-delà', () {
-      expect(format(const Duration(days: 1, hours: 2)), 'Relevé il y a 1 jour');
-      expect(format(const Duration(days: 3)), 'Relevé il y a 3 jours');
+      expect(
+        format(const Duration(days: 1, hours: 2)),
+        'Prix inchangé depuis 1 jour',
+      );
+      expect(format(const Duration(days: 3)), 'Prix inchangé depuis 3 jours');
     });
 
     // Une horloge de téléphone en avance sur le serveur.

@@ -1,4 +1,5 @@
 import 'package:ecofuel/gas_station_list/enum/fuel_type.dart';
+import 'package:ecofuel/gas_station_list/enum/gas_station_sort_criterion.dart';
 import 'package:ecofuel/gas_station_list/model/effective_price.dart';
 import 'package:ecofuel/gas_station_list/model/gas_station.dart';
 import 'package:ecofuel/gas_station_list/widget/map/station_marker_color.dart';
@@ -67,16 +68,10 @@ class MapStationSelection {
   /// meilleures si elle est loin : la fiche d'une autre ne doit pas alors
   /// prétendre au titre.
   GasStation? get cheapest {
-    final List<GasStation> located = _located;
+    final List<GasStation> located = _located
+      ..sort(GasStationSortCriterion.price.comparatorFor(fuel));
 
-    if (located.isEmpty) {
-      return null;
-    }
-
-    return located.reduce(
-      (cheapest, station) =>
-          _priceOf(station) < _priceOf(cheapest) ? station : cheapest,
-    );
+    return located.firstOrNull;
   }
 
   /// Prix de la station pour le carburant choisi. Une station sans prix passe

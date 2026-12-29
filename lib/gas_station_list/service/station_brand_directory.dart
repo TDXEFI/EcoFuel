@@ -1,93 +1,43 @@
 import 'dart:convert';
-import 'dart:math' as math;
 
-import 'package:ecofuel/gas_station_list/model/geo_distance.dart';
-import 'package:ecofuel/gas_station_list/service/user_locator.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
-/// Enseigne relevée à un point donné.
-class BrandedLocation {
-  const BrandedLocation({
-    required this.brand,
-    required this.latitude,
-    required this.longitude,
-  });
-
-  final String brand;
-  final double latitude;
-  final double longitude;
-}
-
-/// Source des enseignes de stations. Le fichier de l'État ne porte aucune
-/// marque : elle vient d'ailleurs, et doit pouvoir être remplacée sans toucher
-/// au reste.
+/// Source des enseignes de stations, que le fichier des prix ne donne pas.
 abstract interface class StationBrandDirectory {
-  Future<List<BrandedLocation>> brandsAround({
-    required UserCoordinates center,
-    required double reachInKm,
-  });
+  /// L'enseigne de chaque station, par identifiant de l'État.
+  Future<Map<String, String>> brandsById();
 }
 
-/// Lit les enseignes relevées dans OpenStreetMap et livrées avec
-/// l'application, dans `assets/station_brands.json`.
+/// Lit les enseignes relevées sur prix-carburants.gouv.fr et livrées avec
+/// l'application, dans `assets/official_brands.json`.
 ///
-/// Interroger Overpass à chaque rafraîchissement laissait les stations sans
-/// nom dès que ce service communautaire flanchait, ce qui arrive souvent. Le
-/// relevé embarqué répond tout de suite, hors ligne compris ; il se régénère
-/// avec `dart run tool/generate_station_brands.dart`.
+/// Rapprocher les stations de celles d'OpenStreetMap par la distance donnait
+/// parfois le nom de la voisine, donc un prix qui semblait faux. Le relevé se
+/// régénère avec `dart run tool/generate_official_brands.dart`.
 class AssetStationBrandDirectory implements StationBrandDirectory {
   AssetStationBrandDirectory({AssetBundle? bundle})
     : _bundle = bundle ?? rootBundle;
 
-  static const String assetPath = 'assets/station_brands.json';
-
-  /// Un degré de latitude vaut environ 111 km partout sur le globe.
-  static const double _kmPerLatitudeDegree = 111.32;
+  static const String assetPath = 'assets/official_brands.json';
 
   final AssetBundle _bundle;
 
-  /// Lu et décodé une seule fois : près de 12 000 enseignes.
-  late final Future<List<BrandedLocation>> _all = _load();
+  /// Lu et décodé une seule fois : près de 10 000 stations.
+  late final Future<Map<String, String>> _all = _load();
 
   @override
-  Future<List<BrandedLocation>> brandsAround({
-    required UserCoordinates center,
-    required double reachInKm,
-  }) async {
-    final all = await _all;
+  Future<Map<String, String>> brandsById() => _all;
 
-    // Un simple cadre suffit à écarter le reste de la France : le
-    // rapprochement fin, au mètre, revient ensuite à [BrandMatcher]. La marge
-    // garde les enseignes d'une station posée au bord du rayon.
-    final searchedKm = reachInKm + BrandMatcher.toleranceInMeters / 1000;
-    final latitudeSpan = searchedKm / _kmPerLatitudeDegree;
-    final longitudeSpan =
-        searchedKm /
-        (_kmPerLatitudeDegree * math.cos(center.latitude * math.pi / 180));
-
-    return [
-      for (final location in all)
-        if ((location.latitude - center.latitude).abs() <= latitudeSpan &&
-            (location.longitude - center.longitude).abs() <= longitudeSpan)
-          location,
-    ];
-  }
-
-  Future<List<BrandedLocation>> _load() async {
+  Future<Map<String, String>> _load() async {
     final Map<String, dynamic> body = jsonDecode(
       await _bundle.loadString(assetPath),
     );
-    final List<dynamic> stations = body['stations'] ?? [];
 
-    return [
-      for (final station in stations.cast<List<dynamic>>())
-        BrandedLocation(
-          latitude: (station[0] as num).toDouble(),
-          longitude: (station[1] as num).toDouble(),
-          brand: station[2] as String,
-        ),
-    ];
+    return {
+      for (final MapEntry(key: brand, value: ids)
+          in (body['brands'] as Map<String, dynamic>).entries)
+        for (final id in ids as List<dynamic>) '$id': brand,
+    };
   }
 }
 
@@ -97,49 +47,5 @@ class EmptyStationBrandDirectory implements StationBrandDirectory {
   const EmptyStationBrandDirectory();
 
   @override
-  Future<List<BrandedLocation>> brandsAround({
-    required UserCoordinates center,
-    required double reachInKm,
-  }) async => const [];
-}
-
-/// Rapproche une station de l'enseigne relevée la plus proche.
-///
-/// Les deux sources géocodent indépendamment, et une grande surface place
-/// parfois ses pompes à 200 m de l'adresse déclarée à l'État. Au-delà de
-/// [toleranceInMeters] on considère qu'il s'agit d'une autre station et on préfère ne rien
-/// afficher plutôt qu'une marque fausse.
-abstract final class BrandMatcher {
-  static const double toleranceInMeters = 250;
-
-  static String? nearestBrand(
-    List<BrandedLocation> brands, {
-    required double latitude,
-    required double longitude,
-  }) {
-    String? closestBrand;
-    var closestDistance = toleranceInMeters;
-
-    for (final candidate in brands) {
-      final distance = GeoDistance.betweenInMeters(
-        latitudeA: latitude,
-        longitudeA: longitude,
-        latitudeB: candidate.latitude,
-        longitudeB: candidate.longitude,
-      );
-
-      if (distance < closestDistance) {
-        closestDistance = distance;
-        closestBrand = candidate.brand;
-      }
-    }
-
-    return closestBrand;
-  }
-}
-
-/// Journalise sans interrompre : l'enseigne est un enrichissement, son échec
-/// ne doit jamais priver l'utilisateur des prix.
-void debugReportBrandFailure(Object error) {
-  debugPrint('Enseignes indisponibles : $error');
+  Future<Map<String, String>> brandsById() async => const {};
 }

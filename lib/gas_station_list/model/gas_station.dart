@@ -1,5 +1,6 @@
 import 'package:ecofuel/gas_station_list/enum/fuel_type.dart';
 import 'package:ecofuel/gas_station_list/model/opening_hours.dart';
+import 'package:ecofuel/gas_station_list/model/paris_time.dart';
 
 class GasStation {
   const GasStation({
@@ -18,8 +19,12 @@ class GasStation {
     this.priceUpdatedAtByFuel = const {},
     this.services = const [],
     this.outOfStockFuels = const {},
+    this.oldPriceFuels = const {},
     this.roadDistanceInKm,
   });
+
+  /// Au-delà, un prix jamais redéclaré n'est plus sûr.
+  static const Duration _oldAfter = Duration(days: 15);
 
   final String id;
   final String address;
@@ -58,22 +63,26 @@ class GasStation {
 
   final bool isClosed;
 
-  /// Enseigne (Total, Intermarché…), absente du fichier de l'État : elle vient
-  /// d'une source tierce et peut ne pas être connue.
+  /// Enseigne (TotalEnergies, Intermarché…), absente du fichier des prix : elle
+  /// vient des fiches du site de l'État et peut ne pas être connue.
   final String? brand;
 
   /// Carburants que la station vend d'habitude, mais n'a plus en ce moment.
   /// L'État n'en publie alors plus le prix.
   final Set<FuelType> outOfStockFuels;
 
+  /// Carburants dont le prix n'a pas bougé depuis plus de quinze jours : la
+  /// station a pu oublier de le déclarer.
+  final Set<FuelType> oldPriceFuels;
+
   double? priceFor(FuelType fuel) => pricesByFuel[fuel];
 
   bool isOutOfStock(FuelType fuel) => outOfStockFuels.contains(fuel);
 
+  bool hasOldPrice(FuelType fuel) => oldPriceFuels.contains(fuel);
+
   DateTime? priceUpdatedAtFor(FuelType fuel) => priceUpdatedAtByFuel[fuel];
 
-  /// L'enseigne ne peut être résolue qu'une fois la position connue, donc
-  /// après la construction : ce copieur évite de relire le JSON.
   GasStation withBrand(String? brand) => _copyWith(brand: brand);
 
   GasStation withRoadDistance(double? kilometers) =>
@@ -96,6 +105,7 @@ class GasStation {
         priceUpdatedAtByFuel: priceUpdatedAtByFuel,
         services: services,
         outOfStockFuels: outOfStockFuels,
+        oldPriceFuels: oldPriceFuels,
         roadDistanceInKm: roadDistanceInKm ?? this.roadDistanceInKm,
       );
 
@@ -113,7 +123,12 @@ class GasStation {
 
     final address = json['adresse']?.toString() ?? 'Adresse inconnue';
     final city = json['ville']?.toString() ?? 'Ville inconnue';
-    final openingHours = OpeningHours.fromJson(json, now ?? DateTime.now());
+    final DateTime readAt = now ?? DateTime.now();
+    final openingHours = OpeningHours.fromJson(json, readAt);
+    final Map<FuelType, DateTime?> updatedAt = {
+      for (final fuel in FuelType.values)
+        fuel: ParisTime.parse(json[fuel.updatedAtJsonKey]?.toString()),
+    };
 
     return GasStation(
       id: json['id']?.toString() ?? '$address-$city',
@@ -130,18 +145,17 @@ class GasStation {
         for (final fuel in FuelType.values)
           fuel: _toDouble(json[fuel.priceJsonKey]),
       },
-      priceUpdatedAtByFuel: {
-        for (final fuel in FuelType.values)
-          fuel: DateTime.tryParse(
-            json[fuel.updatedAtJsonKey]?.toString() ?? '',
-          ),
-      },
+      priceUpdatedAtByFuel: updatedAt,
       services: [
         if (json['services_service'] is List)
           for (final service in json['services_service'] as List)
             service.toString(),
       ],
       outOfStockFuels: _outOfStockFuelsOf(json),
+      oldPriceFuels: {
+        for (final MapEntry(key: fuel, value: date) in updatedAt.entries)
+          if (date != null && readAt.difference(date) > _oldAfter) fuel,
+      },
     );
   }
 

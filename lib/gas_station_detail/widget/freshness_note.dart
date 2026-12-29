@@ -2,12 +2,19 @@ import 'package:ecofuel/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 
 class FreshnessNote extends StatelessWidget {
-  const FreshnessNote({super.key, required this.text});
+  const FreshnessNote({super.key, required this.text, this.isOld = false});
 
   final String text;
 
+  /// Un prix ancien est signalé : il faut le vérifier avant de se déplacer.
+  final bool isOld;
+
   @override
   Widget build(BuildContext context) {
+    final Color color = isOld
+        ? context.colors.warning
+        : context.colors.onSurfaceSubtle;
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
@@ -17,14 +24,19 @@ class FreshnessNote extends StatelessWidget {
       child: Row(
         spacing: 10,
         children: [
-          Icon(Icons.schedule, size: 16, color: context.colors.onSurfaceSubtle),
+          Icon(
+            isOld ? Icons.warning_amber_rounded : Icons.schedule,
+            size: 16,
+            color: color,
+          ),
           Expanded(
             child: Text(
-              text,
+              isOld ? '$text. Prix ancien, à vérifier.' : text,
               style: TextStyle(
                 fontSize: 13,
                 height: 1.4,
-                color: context.colors.onSurfaceSubtle,
+                fontWeight: isOld ? FontWeight.w600 : null,
+                color: color,
               ),
             ),
           ),

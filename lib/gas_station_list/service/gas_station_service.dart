@@ -1,10 +1,8 @@
 import 'dart:convert';
 import 'dart:math';
 
-import 'package:ecofuel/gas_station_list/enum/travel_time.dart';
+import 'package:ecofuel/gas_station_list/enum/search_radius.dart';
 import 'package:ecofuel/gas_station_list/model/gas_station.dart';
-import 'package:ecofuel/gas_station_list/model/reachable_area.dart';
-import 'package:ecofuel/gas_station_list/service/reachable_area_source.dart';
 import 'package:ecofuel/gas_station_list/service/road_distance_source.dart';
 import 'package:ecofuel/gas_station_list/service/station_brand_directory.dart';
 import 'package:ecofuel/gas_station_list/service/user_locator.dart';
@@ -15,17 +13,15 @@ class GasStationService {
   /// Les dépendances n'existent que pour être remplaçables : un
   /// [FixedUserLocator] fige la position, et sans source d'enseignes les
   /// stations s'affichent par leur adresse. L'application branche le relevé
-  /// embarqué, [AssetStationBrandDirectory], et [OnlineReachableAreaSource].
+  /// embarqué, [AssetStationBrandDirectory].
   const GasStationService([
     this._locator = const GeolocatorUserLocator(),
     this._brands = const EmptyStationBrandDirectory(),
-    this._areas = const UnknownReachableArea(),
     this._roads = const NoRoadDistances(),
   ]);
 
   final UserLocator _locator;
   final StationBrandDirectory _brands;
-  final ReachableAreaSource _areas;
   final RoadDistanceSource _roads;
 
   static const String _baseUrl =
@@ -37,11 +33,8 @@ class GasStationService {
   /// Le plus que l'API accepte de renvoyer en une fois.
   static const int _pageSize = 100;
 
-  /// Garde-fou : mille stations couvrent trente minutes autour de Paris.
+  /// Garde-fou : mille stations couvrent trente kilomètres autour de Paris.
   static const int _maxPages = 10;
-
-  /// Les favoris peuvent être n'importe où : leurs enseignes se cherchent loin.
-  static const double _favoriteBrandReachInKm = 50;
 
   Future<UserCoordinates> currentCoordinates() {
     return _locator.currentCoordinates();
@@ -49,62 +42,28 @@ class GasStationService {
 
   Stream<UserCoordinates> watchCoordinates() => _locator.watch();
 
-  /// Les stations à moins de [travelTime] de route, la plus proche d'abord.
+  /// Les stations à moins de [radius] à vol d'oiseau, la plus proche d'abord.
   ///
   /// [coordinates] permet à la carte de chercher ailleurs qu'à la position de
   /// l'utilisateur ; sans lui, le GPS fait foi.
   Future<List<GasStation>> fetchNearbyStations({
-    required TravelTime travelTime,
+    required SearchRadius radius,
     UserCoordinates? coordinates,
   }) async {
     final center = coordinates ?? await _locator.currentCoordinates();
-    final ReachableArea? area = await _areaAround(center, travelTime);
-    final double reachInKm = area?.reachInKm ?? travelTime.estimatedReachInKm;
+    final List<dynamic> items = await _fetchAllAround(center, radius.inKm);
 
-    final List<dynamic> items = await _fetchAllAround(center, reachInKm);
-    final brands = await _brandsAround(center, reachInKm);
-
-    // `nonNulls` écarte les enregistrements sans géométrie, que le modèle
-    // refuse de construire plutôt que de leur inventer une position.
-    final List<GasStation> stations = items
-        .map((item) => _toGasStation(item as Map<String, dynamic>, brands))
-        .nonNulls
-        .where(
-          (station) =>
-              area == null ||
-              area.contains(
-                latitude: station.latitude,
-                longitude: station.longitude,
-              ),
-        )
-        .toList();
-
-    return _roads.measure(center, stations);
-  }
-
-  /// Sans zone atteignable, mieux vaut des stations à une distance approchée
-  /// que pas de prix du tout.
-  Future<ReachableArea?> _areaAround(
-    UserCoordinates center,
-    TravelTime travelTime,
-  ) async {
-    try {
-      return await _areas.around(center, travelTime);
-    } catch (error) {
-      debugPrint('Zone atteignable indisponible : $error');
-
-      return null;
-    }
+    return _roads.measure(center, _toGasStations(items, await _brandsById()));
   }
 
   /// Toutes les stations de la zone : une seule page en oublierait, et avec
   /// elles peut-être la moins chère.
   Future<List<dynamic>> _fetchAllAround(
     UserCoordinates center,
-    double reachInKm,
+    int radiusInKm,
   ) async {
     final _StationPage first = await _fetchPage(
-      _buildUri(center: center, reachInKm: reachInKm, offset: 0),
+      _buildUri(center: center, radiusInKm: radiusInKm, offset: 0),
     );
     final int pages = min((first.total / _pageSize).ceil(), _maxPages);
 
@@ -113,7 +72,7 @@ class GasStationService {
         _fetchPage(
           _buildUri(
             center: center,
-            reachInKm: reachInKm,
+            radiusInKm: radiusInKm,
             offset: page * _pageSize,
           ),
         ),
@@ -165,65 +124,47 @@ class GasStationService {
     );
 
     final _StationPage page = await _fetchPage(uri);
-    final brands = await _brandsAround(from, _favoriteBrandReachInKm);
 
     return _roads.measure(
       from,
-      page.items
-          .map((item) => _toGasStation(item as Map<String, dynamic>, brands))
-          .nonNulls
-          .toList(),
+      _toGasStations(page.items, await _brandsById()),
     );
   }
 
   /// L'enseigne est un enrichissement : son indisponibilité ne doit jamais
   /// priver l'utilisateur des prix, les stations retombent alors sur leur
   /// adresse.
-  Future<List<BrandedLocation>> _brandsAround(
-    UserCoordinates coordinates,
-    double reachInKm,
-  ) async {
+  Future<Map<String, String>> _brandsById() async {
     try {
-      return await _brands.brandsAround(
-        center: coordinates,
-        reachInKm: reachInKm,
-      );
+      return await _brands.brandsById();
     } catch (error) {
-      debugReportBrandFailure(error);
+      debugPrint('Enseignes indisponibles : $error');
 
-      return const [];
+      return const {};
     }
   }
 
-  static GasStation? _toGasStation(
-    Map<String, dynamic> item,
-    List<BrandedLocation> brands,
-  ) {
-    final station = GasStation.fromJson(item);
-
-    if (station == null) {
-      return null;
-    }
-
-    return station.withBrand(
-      BrandMatcher.nearestBrand(
-        brands,
-        latitude: station.latitude,
-        longitude: station.longitude,
-      ),
-    );
-  }
+  /// `nonNulls` écarte les enregistrements sans géométrie, que le modèle
+  /// refuse de construire plutôt que de leur inventer une position.
+  static List<GasStation> _toGasStations(
+    List<dynamic> items,
+    Map<String, String> brands,
+  ) => items
+      .map((item) => GasStation.fromJson(item as Map<String, dynamic>))
+      .nonNulls
+      .map((station) => station.withBrand(brands[station.id]))
+      .toList();
 
   Uri _buildUri({
     required UserCoordinates center,
-    required double reachInKm,
+    required int radiusInKm,
     required int offset,
   }) {
     final point = "geom'POINT(${center.longitude} ${center.latitude})'";
 
     return Uri.parse(_baseUrl).replace(
       queryParameters: {
-        'where': 'within_distance(geom,$point,${reachInKm.ceil()}km)',
+        'where': 'within_distance(geom,$point,${radiusInKm}km)',
         'select': '*, distance(geom,$point) as distance_m',
         // Sans ordre fixe, deux pages pourraient se recouvrir.
         'order_by': 'distance(geom,$point), id',

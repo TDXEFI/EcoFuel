@@ -1,5 +1,5 @@
 import 'package:ecofuel/gas_station_list/enum/fuel_type.dart';
-import 'package:ecofuel/gas_station_list/enum/travel_time.dart';
+import 'package:ecofuel/gas_station_list/enum/search_radius.dart';
 import 'package:ecofuel/place_search/model/search_place.dart';
 import 'package:ecofuel/place_search/service/place_search_service.dart';
 import 'package:ecofuel/place_search/widget/search_option_chips.dart';
@@ -11,7 +11,7 @@ import 'package:ecofuel/preferences/widget/saved_place_fields.dart';
 import 'package:ecofuel/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 
-/// Carburants, temps de route et adresses, demandés à la première ouverture et
+/// Carburants, rayon et adresses, demandés à la première ouverture et
 /// modifiables ensuite depuis la carte.
 class PreferencesPage extends StatefulWidget {
   const PreferencesPage({
@@ -55,8 +55,7 @@ class _PreferencesPageState extends State<PreferencesPage> {
     ?widget.initial?.secondFuel,
   ];
 
-  late TravelTime _travelTime =
-      widget.initial?.travelTime ?? TravelTime.fifteenMinutes;
+  late SearchRadius _radius = widget.initial?.radius ?? SearchRadius.tenKm;
 
   late Map<SavedPlace, SearchPlace> _places = {...?widget.initial?.places};
 
@@ -67,7 +66,7 @@ class _PreferencesPageState extends State<PreferencesPage> {
       UserPreferences(
         fuel: _fuels.first,
         secondFuel: _fuels.elementAtOrNull(1),
-        travelTime: _travelTime,
+        radius: _radius,
         places: _places,
       ),
     );
@@ -111,15 +110,16 @@ class _PreferencesPageState extends State<PreferencesPage> {
                     onChanged: (fuels) => setState(() => _fuels = fuels),
                   ),
                   const SizedBox(height: 28),
-                  SearchOptionChips<TravelTime>(
-                    title: 'Combien de temps de route au maximum ?',
-                    values: TravelTime.values,
-                    labelOf: (travelTime) => travelTime.label,
-                    selected: _travelTime,
-                    onSelected: (travelTime) =>
-                        setState(() => _travelTime = travelTime),
+                  SearchOptionChips<SearchRadius>(
+                    title: 'Dans quel rayon autour de toi ?',
+                    values: SearchRadius.values,
+                    labelOf: (radius) => radius.label,
+                    selected: _radius,
+                    onSelected: (radius) => setState(() => _radius = radius),
                   ),
-                  const _Hint('Sans compter les bouchons.'),
+                  const _Hint(
+                    'À vol d\'oiseau : par la route, c\'est un peu plus long.',
+                  ),
                   const SizedBox(height: 28),
                   const _SectionTitle('Ta maison, ton travail ?'),
                   const _Hint(

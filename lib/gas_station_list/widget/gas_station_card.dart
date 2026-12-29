@@ -215,6 +215,17 @@ class GasStationCard extends StatelessWidget {
                                 : context.colors.onSurfaceMuted,
                           ),
                         ),
+                        if (price != null && station.hasOldPrice(fuel))
+                          Text(
+                            'Prix ancien, à vérifier',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: isHighlighted
+                                  ? context.colors.onPrimary
+                                  : context.colors.warning,
+                            ),
+                          ),
                       ],
                     ),
                   ),

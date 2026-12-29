@@ -22,7 +22,7 @@ abstract final class StationMarkerColor {
   /// Le prix le plus haut de la liste.
   static const Color dearest = Color.fromRGBO(183, 28, 28, 1);
 
-  /// Station dont le prix est inconnu pour le carburant choisi.
+  /// Station dont le prix est inconnu ou ancien pour le carburant choisi.
   static const Color unknown = Color.fromRGBO(117, 124, 130, 1);
 
   /// Gain de luminosité des épingles et des ronds de groupe. Plus fort en
@@ -57,11 +57,12 @@ abstract final class StationMarkerColor {
   }) {
     final double? price = station.priceFor(fuel);
 
-    if (price == null) {
+    if (price == null || station.hasOldPrice(fuel)) {
       return unknown;
     }
 
     final List<double> prices = stations
+        .where((station) => !station.hasOldPrice(fuel))
         .map((station) => station.priceFor(fuel))
         .whereType<double>()
         .toList();

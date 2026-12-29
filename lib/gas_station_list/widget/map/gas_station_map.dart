@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:ecofuel/gas_station_detail/gas_station_detail_page.dart';
 import 'package:ecofuel/gas_station_list/enum/fuel_type.dart';
-import 'package:ecofuel/gas_station_list/enum/travel_time.dart';
+import 'package:ecofuel/gas_station_list/enum/search_radius.dart';
 import 'package:ecofuel/gas_station_list/model/gas_station.dart';
 import 'package:ecofuel/gas_station_list/service/route_service.dart';
 import 'package:ecofuel/gas_station_list/service/user_locator.dart';
@@ -21,7 +21,7 @@ class GasStationMap extends StatefulWidget {
     required this.stations,
     required this.fuel,
     required this.userCoordinates,
-    required this.travelTime,
+    required this.radius,
     this.lastPosition,
     this.locate,
     this.livePosition,
@@ -45,7 +45,7 @@ class GasStationMap extends StatefulWidget {
 
   /// Redemande la position à l'ouverture d'une fiche.
   final Future<UserCoordinates> Function()? locate;
-  final TravelTime travelTime;
+  final SearchRadius radius;
 
   /// Lieu cherché à la place de la position de l'utilisateur : la carte se
   /// cadre sur lui, le repère de l'utilisateur restant à sa place.
@@ -103,12 +103,12 @@ class _GasStationMapState extends State<GasStationMap> {
   LatLng get _centerPosition => LatLng(_center.latitude, _center.longitude);
 
   /// Zoom de repli, utilisé tant qu'aucune station n'est affichée.
-  double get _zoom => MapZoom.forTravelTime(widget.travelTime);
+  double get _zoom => MapZoom.forRadius(widget.radius);
 
   MapStationSelection get _selection => MapStationSelection(
     stations: widget.stations,
     fuel: widget.fuel,
-    limit: widget.travelTime.mapStationLimit,
+    limit: widget.radius.mapStationLimit,
   );
 
   /// Marges de cadrage : une marge fixe tout autour, plus ce que l'interface
@@ -164,7 +164,7 @@ class _GasStationMapState extends State<GasStationMap> {
       context,
       station: station,
       fuel: widget.fuel,
-      travelTime: widget.travelTime,
+      radius: widget.radius,
       userCoordinates: widget.livePosition?.value ?? widget.lastPosition,
       locate: widget.locate,
       isCheapest: station.id == _selection.cheapest?.id,
@@ -176,7 +176,7 @@ class _GasStationMapState extends State<GasStationMap> {
   void didUpdateWidget(covariant GasStationMap oldWidget) {
     super.didUpdateWidget(oldWidget);
 
-    final bool travelTimeChanged = oldWidget.travelTime != widget.travelTime;
+    final bool radiusChanged = oldWidget.radius != widget.radius;
 
     final bool positionChanged = _hasMovedSignificantly(
       oldWidget.searchCenter ?? oldWidget.userCoordinates,
@@ -191,7 +191,7 @@ class _GasStationMapState extends State<GasStationMap> {
 
     // Le cadrage suit les stations affichées : changer de carburant change la
     // liste, donc l'étendue à montrer.
-    if (travelTimeChanged || positionChanged || fuelChanged || framingChanged) {
+    if (radiusChanged || positionChanged || fuelChanged || framingChanged) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         _centerMap();
       });

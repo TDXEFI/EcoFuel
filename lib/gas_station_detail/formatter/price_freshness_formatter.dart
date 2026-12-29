@@ -1,5 +1,6 @@
-/// Dit depuis quand le prix affiché a été relevé : un prix vieux de trois
-/// jours ne vaut pas un prix de ce matin, et la fiche doit le laisser voir.
+/// Dit depuis quand le prix affiché n'a pas changé. La date est celle de la
+/// station, qui ne déclare que ses changements : au-delà d'un jour, « relevé »
+/// laisserait croire à un retard de l'application.
 abstract final class PriceFreshnessFormatter {
   static String format(DateTime updatedAt, {required DateTime now}) {
     final elapsed = now.difference(updatedAt);
@@ -20,6 +21,6 @@ abstract final class PriceFreshnessFormatter {
 
     final days = elapsed.inDays;
 
-    return 'Relevé il y a $days jour${days > 1 ? 's' : ''}';
+    return 'Prix inchangé depuis $days jour${days > 1 ? 's' : ''}';
   }
 }

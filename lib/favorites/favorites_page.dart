@@ -3,7 +3,7 @@ import 'package:ecofuel/favorites/widget/favorites_header.dart';
 import 'package:ecofuel/gas_station_detail/gas_station_detail_page.dart';
 import 'package:ecofuel/gas_station_list/enum/fuel_type.dart';
 import 'package:ecofuel/gas_station_list/enum/gas_station_sort_criterion.dart';
-import 'package:ecofuel/gas_station_list/enum/travel_time.dart';
+import 'package:ecofuel/gas_station_list/enum/search_radius.dart';
 import 'package:ecofuel/gas_station_list/model/gas_station.dart';
 import 'package:ecofuel/gas_station_list/service/gas_station_service.dart';
 import 'package:ecofuel/gas_station_list/service/user_locator.dart';
@@ -20,7 +20,7 @@ class FavoritesPage extends StatefulWidget {
     required this.favorites,
     required this.service,
     required this.fuel,
-    required this.travelTime,
+    required this.radius,
     required this.userCoordinates,
     this.lastPosition,
     this.locate,
@@ -32,7 +32,7 @@ class FavoritesPage extends StatefulWidget {
   final FuelType fuel;
 
   /// Temps de route de la recherche en cours, que la fiche d'une station rappelle.
-  final TravelTime travelTime;
+  final SearchRadius radius;
 
   /// Point de départ des distances affichées.
   final UserCoordinates userCoordinates;
@@ -51,7 +51,7 @@ class FavoritesPage extends StatefulWidget {
     required FavoriteStations favorites,
     required GasStationService service,
     required FuelType fuel,
-    required TravelTime travelTime,
+    required SearchRadius radius,
     required UserCoordinates userCoordinates,
     UserCoordinates? lastPosition,
     Future<UserCoordinates> Function()? locate,
@@ -63,7 +63,7 @@ class FavoritesPage extends StatefulWidget {
           favorites: favorites,
           service: service,
           fuel: fuel,
-          travelTime: travelTime,
+          radius: radius,
           userCoordinates: userCoordinates,
           lastPosition: lastPosition,
           locate: locate,
@@ -148,7 +148,7 @@ class _FavoritesPageState extends State<FavoritesPage> {
       context,
       station: station,
       fuel: _fuel,
-      travelTime: widget.travelTime,
+      radius: widget.radius,
       userCoordinates: widget.lastPosition,
       locate: widget.locate,
     );

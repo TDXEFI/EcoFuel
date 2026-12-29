@@ -39,7 +39,12 @@ enum GasStationSortCriterion {
     },
   };
 
+  /// Un prix ancien passe derrière tous les autres, si bas soit-il.
   static int _comparePrices(GasStation a, GasStation b, FuelType fuel) {
+    if (a.hasOldPrice(fuel) != b.hasOldPrice(fuel)) {
+      return a.hasOldPrice(fuel) ? 1 : -1;
+    }
+
     final priceA = a.priceFor(fuel) ?? double.infinity;
     final priceB = b.priceFor(fuel) ?? double.infinity;
 

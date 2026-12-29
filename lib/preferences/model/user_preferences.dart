@@ -1,5 +1,5 @@
 import 'package:ecofuel/gas_station_list/enum/fuel_type.dart';
-import 'package:ecofuel/gas_station_list/enum/travel_time.dart';
+import 'package:ecofuel/gas_station_list/enum/search_radius.dart';
 import 'package:ecofuel/place_search/model/search_place.dart';
 import 'package:ecofuel/preferences/enum/saved_place.dart';
 
@@ -7,7 +7,7 @@ import 'package:ecofuel/preferences/enum/saved_place.dart';
 class UserPreferences {
   const UserPreferences({
     required this.fuel,
-    required this.travelTime,
+    required this.radius,
     this.secondFuel,
     this.places = const {},
   });
@@ -18,7 +18,7 @@ class UserPreferences {
   /// Second carburant possible, dont le prix s'affiche à côté.
   final FuelType? secondFuel;
 
-  final TravelTime travelTime;
+  final SearchRadius radius;
 
   /// Maison et travail, s'ils ont été renseignés.
   final Map<SavedPlace, SearchPlace> places;

@@ -1,5 +1,5 @@
 import 'package:ecofuel/gas_station_list/enum/fuel_type.dart';
-import 'package:ecofuel/gas_station_list/enum/travel_time.dart';
+import 'package:ecofuel/gas_station_list/enum/search_radius.dart';
 import 'package:ecofuel/place_search/model/place_query.dart';
 import 'package:ecofuel/place_search/model/search_place.dart';
 import 'package:ecofuel/place_search/model/station_search.dart';
@@ -27,7 +27,7 @@ Future<StationSearch?> showPlaceSearchSheet(
   );
 }
 
-/// Où chercher, à combien de minutes et pour quel carburant, validés ensemble.
+/// Où chercher, dans quel rayon et pour quel carburant, validés ensemble.
 class PlaceSearchSheet extends StatefulWidget {
   const PlaceSearchSheet({
     super.key,
@@ -47,7 +47,7 @@ class _PlaceSearchSheetState extends State<PlaceSearchSheet> {
     ..addListener(() => setState(() {}));
 
   late SearchPlace? _place = widget.initial.place;
-  late TravelTime _travelTime = widget.initial.travelTime;
+  late SearchRadius _radius = widget.initial.radius;
   late FuelType _fuel = widget.initial.fuel;
 
   @override
@@ -57,7 +57,7 @@ class _PlaceSearchSheetState extends State<PlaceSearchSheet> {
     super.dispose();
   }
 
-  /// Retient le lieu et referme les suggestions pour laisser voir le temps de route et
+  /// Retient le lieu et referme les suggestions pour laisser voir le rayon et
   /// le carburant.
   void _choose(SearchPlace? place) {
     FocusScope.of(context).unfocus();
@@ -66,9 +66,8 @@ class _PlaceSearchSheetState extends State<PlaceSearchSheet> {
   }
 
   void _submit() {
-    Navigator.of(
-      context,
-    ).pop(StationSearch(place: _place, travelTime: _travelTime, fuel: _fuel));
+    Navigator.of(context)
+        .pop(StationSearch(place: _place, radius: _radius, fuel: _fuel));
   }
 
   @override
@@ -129,12 +128,12 @@ class _PlaceSearchSheetState extends State<PlaceSearchSheet> {
           onReset: place == null ? null : () => _choose(null),
         ),
         const SizedBox(height: 22),
-        SearchOptionChips<TravelTime>(
-          title: 'Temps de route maximum',
-          values: TravelTime.values,
-          labelOf: (travelTime) => travelTime.label,
-          selected: _travelTime,
-          onSelected: (travelTime) => setState(() => _travelTime = travelTime),
+        SearchOptionChips<SearchRadius>(
+          title: 'Rayon de recherche',
+          values: SearchRadius.values,
+          labelOf: (radius) => radius.label,
+          selected: _radius,
+          onSelected: (radius) => setState(() => _radius = radius),
         ),
         const SizedBox(height: 22),
         SearchOptionChips<FuelType>(
