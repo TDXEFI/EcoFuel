@@ -69,7 +69,7 @@ class NearbyStations extends ChangeNotifier {
     try {
       // Autour d'un lieu choisi, les prix n'attendent pas la position.
       final UserCoordinates? coordinates = target == null
-          ? await _service.currentCoordinates()
+          ? (await _service.currentCoordinates()).orBetter(userCoordinates)
           : null;
 
       if (target != null) {
@@ -111,7 +111,8 @@ class NearbyStations extends ChangeNotifier {
   /// elle, la recherche autour du lieu choisi reste entière.
   Future<void> _locateInBackground() async {
     try {
-      userCoordinates = await _service.currentCoordinates();
+      final UserCoordinates fresh = await _service.currentCoordinates();
+      userCoordinates = fresh.orBetter(userCoordinates);
       _notify();
     } catch (error) {
       debugPrint('Position indisponible : $error');

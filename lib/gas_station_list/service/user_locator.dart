@@ -8,11 +8,17 @@ class UserCoordinates {
     required this.latitude,
     required this.longitude,
     this.accuracyInMeters,
+    this.locatedAt,
   });
 
   /// Au-delà, un trajet court peut être faux de plusieurs minutes. Android
   /// ne donne qu'à 2 ou 3 km près quand la position exacte est refusée.
   static const double _roughBeyondInMeters = 500;
+
+  static const double _preciseWithinInMeters = 100;
+
+  /// Au-delà, on a pu rouler : mieux vaut une position vague que périmée.
+  static const Duration _staleAfter = Duration(minutes: 3);
 
   final double latitude;
   final double longitude;
@@ -20,7 +26,34 @@ class UserCoordinates {
   /// Marge d'erreur annoncée par l'appareil, `null` si inconnue.
   final double? accuracyInMeters;
 
+  final DateTime? locatedAt;
+
   bool get isRough => (accuracyInMeters ?? 0) > _roughBeyondInMeters;
+
+  bool get isPrecise => (accuracyInMeters ?? 0) <= _preciseWithinInMeters;
+
+  /// Cette position, ou [known] si elle est meilleure et encore récente.
+  ///
+  /// Un téléphone alterne GPS et antennes : une réponse vague, prise pour un
+  /// déplacement, enverrait de l'autre côté du fleuve.
+  UserCoordinates orBetter(UserCoordinates? known) {
+    final double accuracy = accuracyInMeters ?? 0;
+
+    if (known == null ||
+        isPrecise ||
+        accuracy <= (known.accuracyInMeters ?? 0) ||
+        known._isStale) {
+      return this;
+    }
+
+    return known;
+  }
+
+  bool get _isStale {
+    final DateTime? time = locatedAt;
+
+    return time != null && DateTime.now().difference(time) > _staleAfter;
+  }
 }
 
 /// Source de la position de l'utilisateur. [GeolocatorUserLocator] interroge le
@@ -130,6 +163,7 @@ class GeolocatorUserLocator implements UserLocator {
     latitude: position.latitude,
     longitude: position.longitude,
     accuracyInMeters: position.accuracy,
+    locatedAt: DateTime.now(),
   );
 
   static Future<Position> _ask(LocationAccuracy accuracy) =>

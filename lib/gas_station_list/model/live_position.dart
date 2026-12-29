@@ -41,15 +41,13 @@ class LivePosition extends ValueNotifier<UserCoordinates?>
   void _onPosition(UserCoordinates next) {
     final UserCoordinates? known = value;
 
-    if (known != null && (_isWorse(next, known) || _isJitter(next, known))) {
+    if (known != null &&
+        (identical(next.orBetter(known), known) || _isJitter(next, known))) {
       return;
     }
 
     value = next;
   }
-
-  static bool _isWorse(UserCoordinates next, UserCoordinates known) =>
-      next.isRough && !known.isRough;
 
   static bool _isJitter(UserCoordinates next, UserCoordinates known) =>
       const Distance().as(

@@ -154,6 +154,20 @@ class _GasStationListPageState extends State<GasStationListPage> {
 
   void _rebuild() => setState(() {});
 
+  /// Le point affiché sur la carte, sans attendre ; sinon, la meilleure
+  /// position que l'appareil donne.
+  Future<UserCoordinates> _locate() async {
+    final UserCoordinates? live = _livePosition.value;
+
+    if (live != null && live.isPrecise) {
+      return live;
+    }
+
+    final UserCoordinates fresh = await widget.service.currentCoordinates();
+
+    return fresh.orBetter(live ?? _nearby.userCoordinates);
+  }
+
   /// Le suivi attend une première position : lancé avant, il poserait une
   /// seconde demande d'autorisation.
   void _followPosition() {
@@ -243,7 +257,7 @@ class _GasStationListPageState extends State<GasStationListPage> {
       fuel: _selectedFuel,
       travelTime: _nearby.travelTime,
       userCoordinates: _nearby.userCoordinates,
-      locate: widget.service.currentCoordinates,
+      locate: _locate,
       isCheapest: isCheapest,
     );
   }
@@ -263,6 +277,7 @@ class _GasStationListPageState extends State<GasStationListPage> {
       travelTime: _nearby.travelTime,
       userCoordinates: coordinates,
       lastPosition: _nearby.userCoordinates,
+      locate: _locate,
       secondFuelOf: _preferences.current?.companionOf,
     );
   }
@@ -339,7 +354,7 @@ class _GasStationListPageState extends State<GasStationListPage> {
                       fuel: _selectedFuel,
                       travelTime: _nearby.travelTime,
                       userCoordinates: _nearby.userCoordinates,
-                      locate: widget.service.currentCoordinates,
+                      locate: _locate,
                       livePosition: _livePosition,
                       searchCenter: _nearby.place?.coordinates,
                       coveredInsets: coveredInsets,

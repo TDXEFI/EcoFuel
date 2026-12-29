@@ -23,6 +23,7 @@ class FavoritesPage extends StatefulWidget {
     required this.travelTime,
     required this.userCoordinates,
     this.lastPosition,
+    this.locate,
     this.secondFuelOf,
   });
 
@@ -39,6 +40,9 @@ class FavoritesPage extends StatefulWidget {
   /// Position réelle, `null` quand les distances partent d'un lieu cherché.
   final UserCoordinates? lastPosition;
 
+  /// Redemande la position à l'ouverture d'une fiche.
+  final Future<UserCoordinates> Function()? locate;
+
   /// Second carburant à montrer à côté de celui choisi.
   final FuelType? Function(FuelType fuel)? secondFuelOf;
 
@@ -50,6 +54,7 @@ class FavoritesPage extends StatefulWidget {
     required TravelTime travelTime,
     required UserCoordinates userCoordinates,
     UserCoordinates? lastPosition,
+    Future<UserCoordinates> Function()? locate,
     FuelType? Function(FuelType fuel)? secondFuelOf,
   }) {
     return Navigator.of(context).push<void>(
@@ -61,6 +66,7 @@ class FavoritesPage extends StatefulWidget {
           travelTime: travelTime,
           userCoordinates: userCoordinates,
           lastPosition: lastPosition,
+          locate: locate,
           secondFuelOf: secondFuelOf,
         ),
       ),
@@ -144,7 +150,7 @@ class _FavoritesPageState extends State<FavoritesPage> {
       fuel: _fuel,
       travelTime: widget.travelTime,
       userCoordinates: widget.lastPosition,
-      locate: widget.service.currentCoordinates,
+      locate: widget.locate,
     );
   }
 
