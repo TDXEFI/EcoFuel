@@ -22,19 +22,12 @@ class UserPositionDot extends StatelessWidget {
 
     return Semantics(
       label: 'Votre position',
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          gradient: RadialGradient(
-            colors: [
-              blue.withValues(alpha: 0.38),
-              blue.withValues(alpha: 0.16),
-              blue.withValues(alpha: 0),
-            ],
-            stops: const [0.3, 0.65, 1],
-          ),
-        ),
-        child: Center(
+      child: _Halo(
+        size: 64,
+        color: blue.withValues(alpha: 0.12),
+        child: _Halo(
+          size: 42,
+          color: blue.withValues(alpha: 0.2),
           child: Container(
             width: 24,
             height: 24,
@@ -42,16 +35,29 @@ class UserPositionDot extends StatelessWidget {
               color: blue,
               shape: BoxShape.circle,
               border: Border.all(color: Colors.white, width: 4),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.18),
-                  spreadRadius: 1,
-                ),
-              ],
             ),
           ),
         ),
       ),
     );
   }
+}
+
+/// Un aplat plutôt qu'un dégradé, plus lourd à dessiner pendant un zoom.
+class _Halo extends StatelessWidget {
+  const _Halo({required this.size, required this.color, required this.child});
+
+  final double size;
+  final Color color;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+      child: Center(child: child),
+    ),
+  );
 }
