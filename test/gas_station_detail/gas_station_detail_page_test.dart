@@ -234,7 +234,30 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(launcher.openedStations, [station]);
+      expect(launcher.starts, [coordinates]);
       expect(find.byType(SnackBar), findsNothing);
+    });
+
+    testWidgets('laisse Google Maps chercher si la position est vague', (
+      tester,
+    ) async {
+      final launcher = _FakeDirectionsLauncher(opens: true);
+      const vague = UserCoordinates(
+        latitude: 47.19,
+        longitude: -1.55,
+        accuracyInMeters: 2000,
+      );
+
+      await pumpDetail(
+        tester,
+        directionsLauncher: launcher,
+        known: vague,
+        locate: () async => vague,
+      );
+      await tester.tap(find.text('Itinéraire'));
+      await tester.pumpAndSettle();
+
+      expect(launcher.starts, [null]);
     });
 
     testWidgets('prévient quand Google Maps ne s\'ouvre pas', (tester) async {
@@ -247,6 +270,21 @@ void main() {
       await tester.pump();
 
       expect(find.text('Impossible d\'ouvrir Google Maps.'), findsOneWidget);
+    });
+  });
+
+  test('donne la position de départ à Google Maps, guidage compris', () {
+    final uri = DirectionsLauncher.uriFor(
+      station,
+      start: const UserCoordinates(latitude: 47.2, longitude: -1.5),
+    );
+
+    expect(uri.queryParameters, {
+      'api': '1',
+      'origin': '47.2,-1.5',
+      'destination': '47.18,-1.55',
+      'travelmode': 'driving',
+      'dir_action': 'navigate',
     });
   });
 
@@ -268,10 +306,12 @@ class _FakeDirectionsLauncher implements DirectionsLauncher {
 
   final bool opens;
   final List<GasStation> openedStations = [];
+  final List<UserCoordinates?> starts = [];
 
   @override
-  Future<bool> open(GasStation station) async {
+  Future<bool> open(GasStation station, {UserCoordinates? start}) async {
     openedStations.add(station);
+    starts.add(start);
 
     return opens;
   }

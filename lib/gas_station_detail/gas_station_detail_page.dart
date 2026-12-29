@@ -102,6 +102,11 @@ class _GasStationDetailPageState extends State<GasStationDetailPage> {
   /// Une réponse plus ancienne ne doit pas remplacer la dernière demandée.
   int _lastRequest = 0;
 
+  UserCoordinates? _routeStart;
+
+  /// Un toucher n'attend pas le GPS : le point suivi en direct répond aussitôt.
+  static const Duration _tapLimit = Duration(milliseconds: 300);
+
   /// Une position trop vague ne donne aucune durée, plutôt qu'une fausse.
   bool _isPositionRough = false;
 
@@ -143,9 +148,9 @@ class _GasStationDetailPageState extends State<GasStationDetailPage> {
     }
   }
 
-  Future<UserCoordinates?> _askPosition() async {
+  Future<UserCoordinates?> _askPosition({Duration limit = _locateLimit}) async {
     try {
-      return await widget.locate?.call().timeout(_locateLimit);
+      return await widget.locate?.call().timeout(limit);
     } catch (_) {
       return null;
     }
@@ -154,6 +159,7 @@ class _GasStationDetailPageState extends State<GasStationDetailPage> {
   /// La durée n'est qu'un complément : en cas d'échec, la fiche s'en passe.
   Future<void> _showRouteFrom(UserCoordinates start) async {
     final int request = ++_lastRequest;
+    _routeStart = start;
 
     try {
       final RouteResult route = await widget.routeService.fetchRoute(
@@ -171,7 +177,15 @@ class _GasStationDetailPageState extends State<GasStationDetailPage> {
   }
 
   Future<void> _openDirections() async {
-    final bool opened = await widget.directionsLauncher.open(_station);
+    final UserCoordinates? start =
+        await _askPosition(limit: _tapLimit) ??
+        _routeStart ??
+        widget.userCoordinates;
+
+    final bool opened = await widget.directionsLauncher.open(
+      _station,
+      start: start == null || start.isRough ? null : start,
+    );
 
     if (opened || !mounted) {
       return;
