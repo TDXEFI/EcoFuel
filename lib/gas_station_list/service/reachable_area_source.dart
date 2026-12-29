@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:ecofuel/gas_station_list/enum/travel_time.dart';
 import 'package:ecofuel/gas_station_list/model/geo_distance.dart';
 import 'package:ecofuel/gas_station_list/model/reachable_area.dart';
+import 'package:ecofuel/gas_station_list/service/street_router.dart';
 import 'package:ecofuel/gas_station_list/service/user_locator.dart';
 import 'package:http/http.dart' as http;
 
@@ -23,12 +24,15 @@ class UnknownReachableArea implements ReachableAreaSource {
   ) async => null;
 }
 
-/// Isochrones de la Géoplateforme (IGN), gratuites et sans clé. Les temps ne
-/// comptent pas les embouteillages.
-class IgnReachableAreaSource implements ReachableAreaSource {
-  static const String _url = 'https://data.geopf.fr/navigation/isochrone';
+/// Isochrones d'OpenStreetMap, qui partent d'une vraie rue ; à défaut, celles
+/// de la Géoplateforme (IGN). Les temps ne comptent pas les embouteillages.
+class OnlineReachableAreaSource implements ReachableAreaSource {
+  OnlineReachableAreaSource({http.Client? client}) : _client = client;
 
-  static const Duration _timeout = Duration(seconds: 8);
+  static const String _ignUrl = 'https://data.geopf.fr/navigation/isochrone';
+
+  /// N'existe que pour les tests.
+  final http.Client? _client;
 
   /// La liste se rafraîchit chaque minute : tant que l'utilisateur n'a pas
   /// vraiment bougé, la dernière zone reste bonne.
@@ -50,27 +54,9 @@ class IgnReachableAreaSource implements ReachableAreaSource {
       return last;
     }
 
-    final Uri uri = Uri.parse(_url).replace(
-      queryParameters: {
-        'resource': 'bdtopo-valhalla',
-        'point': '${center.longitude},${center.latitude}',
-        'costType': 'time',
-        'costValue': '${travelTime.inMinutes * 60}',
-        'profile': 'car',
-        'direction': 'departure',
-        'geometryFormat': 'geojson',
-      },
-    );
-
-    final http.Response response = await http.get(uri).timeout(_timeout);
-
-    if (response.statusCode != 200) {
-      throw Exception('Erreur isochrone : ${response.statusCode}');
-    }
-
-    final ReachableArea area = ReachableArea(
+    final area = ReachableArea(
       center: center,
-      outline: _outlineOf(jsonDecode(response.body) as Map<String, dynamic>),
+      outline: await _fetchOutline(center, travelTime.inMinutes),
     );
 
     _last = area;
@@ -78,6 +64,47 @@ class IgnReachableAreaSource implements ReachableAreaSource {
 
     return area;
   }
+
+  Future<List<UserCoordinates>> _fetchOutline(
+    UserCoordinates center,
+    int minutes,
+  ) async {
+    try {
+      return await _read(StreetRouter.reachableWithin(center, minutes));
+    } catch (_) {
+      return _read(_ignUri(center, minutes));
+    }
+  }
+
+  Future<List<UserCoordinates>> _read(Uri uri) async {
+    final http.Response response = await (_client?.get(uri) ?? http.get(uri))
+        .timeout(StreetRouter.timeout);
+
+    if (response.statusCode != 200) {
+      throw Exception('Erreur isochrone : ${response.statusCode}');
+    }
+
+    final Object? body = jsonDecode(response.body);
+
+    return _outlineOf(switch (body) {
+      {'features': [{'geometry': final Object geometry}, ...]} => geometry,
+      {'geometry': final Object geometry} => geometry,
+      _ => null,
+    });
+  }
+
+  static Uri _ignUri(UserCoordinates center, int minutes) =>
+      Uri.parse(_ignUrl).replace(
+        queryParameters: {
+          'resource': 'bdtopo-valhalla',
+          'point': '${center.longitude},${center.latitude}',
+          'costType': 'time',
+          'costValue': '${minutes * 60}',
+          'profile': 'car',
+          'direction': 'departure',
+          'geometryFormat': 'geojson',
+        },
+      );
 
   static bool _isNear(UserCoordinates a, UserCoordinates b) =>
       GeoDistance.betweenInMeters(
@@ -89,9 +116,7 @@ class IgnReachableAreaSource implements ReachableAreaSource {
       _toleranceInMeters;
 
   /// GeoJSON donne les points en longitude puis latitude.
-  static List<UserCoordinates> _outlineOf(Map<String, dynamic> json) {
-    final dynamic geometry = json['geometry'];
-
+  static List<UserCoordinates> _outlineOf(Object? geometry) {
     if (geometry is! Map || geometry['type'] != 'Polygon') {
       throw const FormatException('Isochrone sans contour');
     }

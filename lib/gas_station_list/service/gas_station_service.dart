@@ -14,7 +14,7 @@ class GasStationService {
   /// Les dépendances n'existent que pour être remplaçables : un
   /// [FixedUserLocator] fige la position, et sans source d'enseignes les
   /// stations s'affichent par leur adresse. L'application branche le relevé
-  /// embarqué, [AssetStationBrandDirectory], et [IgnReachableAreaSource].
+  /// embarqué, [AssetStationBrandDirectory], et [OnlineReachableAreaSource].
   const GasStationService([
     this._locator = const GeolocatorUserLocator(),
     this._brands = const EmptyStationBrandDirectory(),

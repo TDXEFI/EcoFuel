@@ -1,21 +1,19 @@
 import 'dart:convert';
 
 import 'package:ecofuel/gas_station_list/model/route_result.dart';
+import 'package:ecofuel/gas_station_list/service/street_router.dart';
 import 'package:ecofuel/gas_station_list/service/user_locator.dart';
 import 'package:http/http.dart' as http;
 
-/// Trajet en voiture jusqu'à une station, calculé par la Géoplateforme (IGN),
-/// gratuite et sans clé.
+/// Trajet en voiture jusqu'à une station.
 ///
-/// Le même moteur que la zone atteignable de la liste : une station « à moins
-/// de 10 min » garde ainsi la même durée sur sa fiche. Le service public
-/// d'OSRM, utilisé avant, annonçait des trajets de 20 à 40 % trop courts.
+/// Deux moteurs gratuits sont interrogés, l'IGN et OpenStreetMap, et le trajet
+/// le plus rapide l'emporte : leurs erreurs sont des détours, jamais des
+/// raccourcis. Comparé à Google Maps, l'écart est en général de 1 à 2 minutes.
 class RouteService {
   const RouteService({http.Client? client}) : _client = client;
 
-  static const String _url = 'https://data.geopf.fr/navigation/itineraire';
-
-  static const Duration _timeout = Duration(seconds: 8);
+  static const String _ignUrl = 'https://data.geopf.fr/navigation/itineraire';
 
   /// N'existe que pour les tests.
   final http.Client? _client;
@@ -25,40 +23,69 @@ class RouteService {
     required double destinationLatitude,
     required double destinationLongitude,
   }) async {
-    // L'IGN attend la longitude avant la latitude.
-    final Uri uri = Uri.parse(_url).replace(
-      queryParameters: {
-        'resource': 'bdtopo-valhalla',
-        'start': '${start.longitude},${start.latitude}',
-        'end': '$destinationLongitude,$destinationLatitude',
-        'profile': 'car',
-        'optimization': 'fastest',
-        'distanceUnit': 'meter',
-        'timeUnit': 'second',
-        'getSteps': 'false',
-        'geometryFormat': 'polyline',
-      },
+    final destination = UserCoordinates(
+      latitude: destinationLatitude,
+      longitude: destinationLongitude,
     );
 
-    final http.Response response = await (_client?.get(uri) ?? http.get(uri))
-        .timeout(_timeout);
+    final List<RouteResult?> answers = await Future.wait([
+      _ask(_ignUri(start, destination), _readIgn),
+      _ask(StreetRouter.route(start, destination), _readStreetRouter),
+    ]);
 
-    if (response.statusCode != 200) {
-      throw Exception('Erreur itinéraire : ${response.statusCode}');
-    }
-
-    final Object? body = jsonDecode(response.body);
-
-    if (body case {
-      'distance': final num meters,
-      'duration': final num seconds,
-    }) {
-      return RouteResult(
-        distanceInKm: meters / 1000,
-        durationInMinutes: seconds / 60,
-      );
-    }
-
-    throw const FormatException('Itinéraire sans durée');
+    return answers.nonNulls.fold<RouteResult?>(null, _faster) ??
+        (throw Exception('Aucun itinéraire disponible'));
   }
+
+  static RouteResult _faster(RouteResult? best, RouteResult route) =>
+      best == null || route.durationInMinutes < best.durationInMinutes
+      ? route
+      : best;
+
+  /// `null` quand ce moteur ne répond pas : l'autre suffit.
+  Future<RouteResult?> _ask(
+    Uri uri,
+    RouteResult? Function(Object? body) read,
+  ) async {
+    try {
+      final http.Response response = await (_client?.get(uri) ?? http.get(uri))
+          .timeout(StreetRouter.timeout);
+
+      return response.statusCode == 200
+          ? read(jsonDecode(response.body))
+          : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// L'IGN attend la longitude avant la latitude.
+  static Uri _ignUri(UserCoordinates start, UserCoordinates destination) =>
+      Uri.parse(_ignUrl).replace(
+        queryParameters: {
+          'resource': 'bdtopo-valhalla',
+          'start': '${start.longitude},${start.latitude}',
+          'end': '${destination.longitude},${destination.latitude}',
+          'profile': 'car',
+          'optimization': 'fastest',
+          'distanceUnit': 'meter',
+          'timeUnit': 'second',
+          'getSteps': 'false',
+          'geometryFormat': 'polyline',
+        },
+      );
+
+  static RouteResult? _readIgn(Object? body) => switch (body) {
+    {'distance': final num meters, 'duration': final num seconds} =>
+      RouteResult(distanceInKm: meters / 1000, durationInMinutes: seconds / 60),
+    _ => null,
+  };
+
+  static RouteResult? _readStreetRouter(Object? body) => switch (body) {
+    {
+      'trip': {'summary': {'length': final num km, 'time': final num seconds}},
+    } =>
+      RouteResult(distanceInKm: km.toDouble(), durationInMinutes: seconds / 60),
+    _ => null,
+  };
 }

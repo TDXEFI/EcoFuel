@@ -23,7 +23,7 @@ class _FakeWeb {
   Future<http.Response> handle(http.Request request) async {
     final Map<String, String> query = request.url.queryParameters;
 
-    if (request.url.host == 'data.geopf.fr') {
+    if (request.url.path.endsWith('/isochrone')) {
       isochroneCalls++;
 
       return http.Response(
@@ -75,7 +75,7 @@ void main() {
   GasStationService buildService() => GasStationService(
     const FixedUserLocator(lyon),
     const EmptyStationBrandDirectory(),
-    IgnReachableAreaSource(),
+    OnlineReachableAreaSource(),
   );
 
   Future<T> withWeb<T>(_FakeWeb web, Future<T> Function() body) =>

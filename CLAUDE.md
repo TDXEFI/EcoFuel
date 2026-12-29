@@ -2,7 +2,7 @@
 
 EcoFuel : application Flutter qui compare les prix des carburants autour de
 l'utilisateur (liste, carte, fiche station). Prix : API data.economie.gouv.fr ;
-enseignes : OpenStreetMap (Overpass) ; itinéraires : IGN.
+enseignes : OpenStreetMap (Overpass) ; itinéraires : IGN et OpenStreetMap (Valhalla).
 
 ## Stack
 

@@ -13,7 +13,7 @@ void main() {
       service: GasStationService(
         _buildLocator(),
         AssetStationBrandDirectory(),
-        IgnReachableAreaSource(),
+        OnlineReachableAreaSource(),
       ),
     ),
   );

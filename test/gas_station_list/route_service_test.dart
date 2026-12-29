@@ -1,3 +1,8 @@
+import 'dart:convert';
+
+import 'package:ecofuel/gas_station_list/enum/travel_time.dart';
+import 'package:ecofuel/gas_station_list/model/route_result.dart';
+import 'package:ecofuel/gas_station_list/service/reachable_area_source.dart';
 import 'package:ecofuel/gas_station_list/service/route_service.dart';
 import 'package:ecofuel/gas_station_list/service/user_locator.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -5,49 +10,81 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
 void main() {
-  const start = UserCoordinates(latitude: 45.795, longitude: 4.846);
+  const start = UserCoordinates(latitude: 45.90235, longitude: 4.81425);
+  const failure = '{"error":"panne"}';
+  const triangle = '[[[4.80,45.80],[4.90,45.80],[4.85,45.95],[4.80,45.80]]]';
 
-  Future<Object?> fetch(http.Response response, [List<Uri>? asked]) =>
+  late List<Uri> asked;
+
+  setUp(() => asked = []);
+
+  http.Client answering({required String ign, required String osm}) =>
+      MockClient((request) async {
+        asked.add(request.url);
+        final body = request.url.host == 'data.geopf.fr' ? ign : osm;
+
+        return http.Response(body, body == failure ? 500 : 200);
+      });
+
+  Future<RouteResult> fetch({required String ign, required String osm}) =>
       RouteService(
-            client: MockClient((request) async {
-              asked?.add(request.url);
-
-              return response;
-            }),
-          )
-          .fetchRoute(
-            start: start,
-            destinationLatitude: 45.805,
-            destinationLongitude: 4.859,
-          )
-          .then<Object?>((route) => route, onError: (Object error) => error);
-
-  group('RouteService', () {
-    test('lit la distance et la durée, longitude en premier', () async {
-      final asked = <Uri>[];
-      final Object? route = await fetch(
-        http.Response('{"distance":1697.4,"duration":295.7}', 200),
-        asked,
+        client: answering(ign: ign, osm: osm),
+      ).fetchRoute(
+        start: start,
+        destinationLatitude: 45.893,
+        destinationLongitude: 4.822,
       );
 
-      expect(
-        route,
-        isA<Object>()
-            .having((r) => (r as dynamic).distanceInKm, 'km', closeTo(1.7, .01))
-            .having(
-              (r) => (r as dynamic).durationInMinutes,
-              'min',
-              closeTo(4.93, .01),
-            ),
-      );
-      expect(asked.single.queryParameters['start'], '4.846,45.795');
-      expect(asked.single.queryParameters['end'], '4.859,45.805');
-      expect(asked.single.queryParameters['resource'], 'bdtopo-valhalla');
-    });
+  const ignDetour = '{"distance":29100,"duration":1422}';
+  const osmStreet = '{"trip":{"summary":{"length":2.4,"time":522}}}';
 
-    test('échoue sans réponse exploitable', () async {
-      expect(await fetch(http.Response('non', 500)), isA<Exception>());
-      expect(await fetch(http.Response('{}', 200)), isA<FormatException>());
+  test('écarte le détour par l\'autoroute la plus proche', () async {
+    final route = await fetch(ign: ignDetour, osm: osmStreet);
+
+    expect(route.distanceInKm, 2.4);
+    expect(route.durationInMinutes, closeTo(8.7, .01));
+  });
+
+  test('garde l\'IGN quand il est plus rapide ou seul à répondre', () async {
+    const ign = '{"distance":900,"duration":150}';
+
+    expect((await fetch(ign: ign, osm: osmStreet)).durationInMinutes, 2.5);
+    expect((await fetch(ign: ign, osm: failure)).distanceInKm, .9);
+  });
+
+  test('part d\'une vraie rue et place la longitude en premier', () async {
+    await fetch(ign: ignDetour, osm: osmStreet);
+
+    final ign = asked.firstWhere((uri) => uri.host == 'data.geopf.fr');
+    final osm = asked.firstWhere((uri) => uri != ign);
+    final request = jsonDecode(osm.queryParameters['json']!) as Map;
+
+    expect(ign.queryParameters['start'], '4.81425,45.90235');
+    expect(request['locations'][0]['search_filter'], {
+      'max_road_class': 'trunk',
+      'exclude_ramp': true,
     });
+    expect(request['locations'][1], {'lat': 45.893, 'lon': 4.822});
+  });
+
+  test('échoue quand aucun moteur ne répond', () {
+    expect(fetch(ign: failure, osm: failure), throwsException);
+    expect(fetch(ign: '{}', osm: '{}'), throwsException);
+  });
+
+  test('cherche la zone depuis la rue, puis à l\'IGN en secours', () async {
+    const osm =
+        '{"features":[{"geometry":{"type":"Polygon","coordinates":$triangle}}]}';
+    const ign = '{"geometry":{"type":"Polygon","coordinates":$triangle}}';
+
+    for (final body in [osm, failure]) {
+      asked.clear();
+      final area = await OnlineReachableAreaSource(
+        client: answering(ign: ign, osm: body),
+      ).around(start, TravelTime.tenMinutes);
+
+      expect(area?.outline, hasLength(4));
+      expect(asked, hasLength(body == osm ? 1 : 2));
+    }
   });
 }
