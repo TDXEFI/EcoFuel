@@ -129,7 +129,7 @@ void main() {
     ) async {
       await pumpDetail(tester, isCheapest: false);
 
-      expect(find.text('E10 · À 1,2 KM'), findsOneWidget);
+      expect(find.text('E10 · À 1,4 KM'), findsOneWidget);
     });
 
     testWidgets('se passe de la durée quand l\'itinéraire échoue', (

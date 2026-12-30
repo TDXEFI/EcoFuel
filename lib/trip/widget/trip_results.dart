@@ -38,7 +38,7 @@ class TripResults extends StatelessWidget {
     '${route.distanceInKm.round()} km',
     'env. ${_duration(route.durationInMinutes)} sans bouchons',
     '$count station${count > 1 ? 's' : ''} à moins de '
-        '${TripCorridor.widthInKm.round()} km de la route',
+        '${TripCorridor.widthInKm.round()} km de la route à vol d\'oiseau',
   ].join(' · ');
 
   @override
@@ -59,9 +59,12 @@ class TripResults extends StatelessWidget {
     final TripRoute? route = search.route;
 
     if (route == null) {
-      return const _Note(
-        'Choisis ton arrivée : tu verras les stations au bord de la route, '
-        'la moins chère d\'abord.',
+      return const Padding(
+        padding: EdgeInsets.all(16),
+        child: _Note(
+          'Choisis ton arrivée : tu verras les stations au bord de la route, '
+          'la moins chère d\'abord.',
+        ),
       );
     }
 

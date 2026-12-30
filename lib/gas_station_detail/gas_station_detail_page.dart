@@ -137,6 +137,9 @@ class _GasStationDetailPageState extends State<GasStationDetailPage> {
 
   GasStation get _station => widget.station;
 
+  double get _distanceInKm =>
+      _route?.distanceInKm ?? _station.travelDistanceInKm;
+
   @override
   void initState() {
     super.initState();
@@ -240,7 +243,7 @@ class _GasStationDetailPageState extends State<GasStationDetailPage> {
           .toUpperCase();
     }
 
-    return '$fuel · à ${_distanceFormat.format(_station.travelDistanceInKm)} km'
+    return '$fuel · à ${_distanceFormat.format(_distanceInKm)} km'
         .toUpperCase();
   }
 
@@ -255,7 +258,7 @@ class _GasStationDetailPageState extends State<GasStationDetailPage> {
 
   String get _accessLine {
     return [
-      '${_distanceFormat.format(_route?.distanceInKm ?? _station.travelDistanceInKm)} km',
+      '${_distanceFormat.format(_distanceInKm)} km',
       if (_routeMinutes != null)
         [
           'env. $_routeMinutes min',
