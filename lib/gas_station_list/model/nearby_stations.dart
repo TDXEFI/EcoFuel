@@ -1,7 +1,9 @@
 import 'dart:async';
 
+import 'package:ecofuel/gas_station_list/enum/missing_position_cause.dart';
 import 'package:ecofuel/gas_station_list/enum/search_radius.dart';
 import 'package:ecofuel/gas_station_list/model/gas_station.dart';
+import 'package:ecofuel/gas_station_list/model/missing_position_exception.dart';
 import 'package:ecofuel/gas_station_list/service/gas_station_service.dart';
 import 'package:ecofuel/gas_station_list/service/user_locator.dart';
 import 'package:ecofuel/place_search/model/search_place.dart';
@@ -41,6 +43,9 @@ class NearbyStations extends ChangeNotifier {
 
   String? errorMessage;
 
+  /// Renseignée quand l'échec vient de la position, et non des prix.
+  MissingPositionCause? missingPosition;
+
   /// Heure du dernier chargement réussi.
   DateTime? lastUpdatedAt;
 
@@ -60,12 +65,23 @@ class NearbyStations extends ChangeNotifier {
       return;
     }
 
+    // Reposer la question toute seule la ferait bloquer par le navigateur.
+    final bool mayLocate =
+        !silent ||
+        userCoordinates != null ||
+        await _service.isPositionGranted();
+
+    if (_isDisposed || silent && (isLoading || !mayLocate && place == null)) {
+      return;
+    }
+
     final int current = ++_lastLoad;
     final SearchPlace? target = place;
 
     if (!silent) {
       isLoading = true;
       errorMessage = null;
+      missingPosition = null;
       notifyListeners();
     }
 
@@ -77,7 +93,7 @@ class NearbyStations extends ChangeNotifier {
             )
           : null;
 
-      if (target != null) {
+      if (target != null && mayLocate) {
         unawaited(_locateInBackground());
       }
 
@@ -94,12 +110,16 @@ class NearbyStations extends ChangeNotifier {
       stations = loaded;
       lastUpdatedAt = DateTime.now();
       errorMessage = null;
+      missingPosition = null;
     } catch (error) {
       // Un échec de fond ne doit rien casser à l'écran : la liste précédente
       // reste affichée jusqu'au prochain passage.
       if (!silent && current == _lastLoad) {
         stations = const [];
         errorMessage = error.toString().replaceFirst('Exception: ', '');
+        missingPosition = error is MissingPositionException
+            ? error.cause
+            : null;
       }
     } finally {
       if (current == _lastLoad) {

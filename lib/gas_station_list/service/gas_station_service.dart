@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:ecofuel/gas_station_list/enum/missing_position_cause.dart';
 import 'package:ecofuel/gas_station_list/enum/search_radius.dart';
 import 'package:ecofuel/gas_station_list/model/gas_station.dart';
 import 'package:ecofuel/gas_station_list/service/road_distance_source.dart';
@@ -39,6 +40,11 @@ class GasStationService {
   Future<UserCoordinates> currentCoordinates() {
     return _locator.currentCoordinates();
   }
+
+  Future<bool> isPositionGranted() => _locator.isGranted();
+
+  Future<bool> openPositionSettings(MissingPositionCause cause) =>
+      _locator.openSettings(cause);
 
   Stream<UserCoordinates> watchCoordinates() => _locator.watch();
 

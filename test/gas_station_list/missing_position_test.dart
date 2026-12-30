@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:ecofuel/gas_station_list/enum/missing_position_cause.dart';
+import 'package:ecofuel/gas_station_list/model/missing_position_exception.dart';
 import 'package:ecofuel/gas_station_list/model/nearby_stations.dart';
 import 'package:ecofuel/gas_station_list/service/user_locator.dart';
 import 'package:ecofuel/gas_station_list/widget/gas_station_card.dart';
@@ -25,7 +27,14 @@ class _SlowPositionService extends FakeGasStationService {
 
 /// GPS muet ; la position approchée répond, ou non.
 class _SilentGps extends GeolocatorPlatform {
-  _SilentGps({this.approximate, this.refuses = false});
+  _SilentGps({
+    this.approximate,
+    this.refuses = false,
+    this.afterRefusal = LocationPermission.deniedForever,
+  });
+
+  final LocationPermission afterRefusal;
+  bool _hasRefused = false;
 
   final Position? approximate;
   final bool refuses;
@@ -35,7 +44,7 @@ class _SilentGps extends GeolocatorPlatform {
 
   @override
   Future<LocationPermission> checkPermission() async =>
-      LocationPermission.whileInUse;
+      _hasRefused ? afterRefusal : LocationPermission.whileInUse;
 
   @override
   Future<Position?> getLastKnownPosition({
@@ -45,6 +54,8 @@ class _SilentGps extends GeolocatorPlatform {
   @override
   Future<Position> getCurrentPosition({LocationSettings? locationSettings}) {
     if (refuses) {
+      _hasRefused = true;
+
       return Future.error(const PermissionDeniedException('non'));
     }
 
@@ -121,6 +132,84 @@ void main() {
           predicate((error) => error.toString().contains('a été refusée')),
         ),
       );
+    });
+
+    testWidgets('ne parle pas de refus quand la localisation est coupée', (
+      tester,
+    ) async {
+      GeolocatorPlatform.instance = _SilentGps(
+        refuses: true,
+        afterRefusal: LocationPermission.denied,
+      );
+
+      await expectLater(
+        const GeolocatorUserLocator().currentCoordinates(),
+        throwsA(
+          isA<MissingPositionException>().having(
+            (error) => error.cause,
+            'cause',
+            MissingPositionCause.off,
+          ),
+        ),
+      );
+    });
+
+    testWidgets('demande d\'activer la position, puis affiche les stations', (
+      tester,
+    ) async {
+      final service = FakeGasStationService(
+        stations: [buildGasStation(id: 'a', price: 1.70, distanceInKm: 1)],
+        error: const MissingPositionException(MissingPositionCause.off),
+      );
+      await pumpGasStationListPage(tester, service);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Activez votre position'), findsOneWidget);
+      expect(find.text('Réessayer'), findsNothing);
+
+      service.error = null;
+      await tester.tap(find.text('Activer ma position'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Activez votre position'), findsNothing);
+      expect(find.byType(GasStationCard), findsWidgets);
+    });
+
+    testWidgets('explique comment autoriser une position refusée', (
+      tester,
+    ) async {
+      await pumpGasStationListPage(
+        tester,
+        FakeGasStationService(
+          error: const MissingPositionException(MissingPositionCause.blocked),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Autorisez votre position'), findsOneWidget);
+      expect(find.text('Comment faire'), findsOneWidget);
+      expect(find.text('Chercher une ville'), findsOneWidget);
+    });
+
+    test('repart seul une fois la position autorisée, jamais avant', () async {
+      final service = FakeGasStationService(
+        stations: [buildGasStation(id: 'a', price: 1.70, distanceInKm: 1)],
+        error: const MissingPositionException(MissingPositionCause.off),
+      )..positionGranted = false;
+      final nearby = NearbyStations(service);
+      await nearby.load();
+
+      service.error = null;
+      await nearby.load(silent: true);
+
+      expect(nearby.missingPosition, MissingPositionCause.off);
+      expect(service.callCount, 0);
+
+      service.positionGranted = true;
+      await nearby.load(silent: true);
+
+      expect(nearby.missingPosition, isNull);
+      expect(nearby.stations, hasLength(1));
     });
 
     test('une ville choisie n\'attend pas la position', () async {

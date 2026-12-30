@@ -4,6 +4,7 @@ import 'package:ecofuel/favorites/service/favorite_stations_store.dart';
 import 'package:ecofuel/gas_station_detail/gas_station_detail_page.dart';
 import 'package:ecofuel/gas_station_list/enum/fuel_type.dart';
 import 'package:ecofuel/gas_station_list/enum/gas_station_sort_criterion.dart';
+import 'package:ecofuel/gas_station_list/enum/missing_position_cause.dart';
 import 'package:ecofuel/gas_station_list/model/brand_filter.dart';
 import 'package:ecofuel/gas_station_list/model/gas_station.dart';
 import 'package:ecofuel/gas_station_list/model/gas_station_group.dart';
@@ -19,6 +20,7 @@ import 'package:ecofuel/gas_station_list/widget/map/gas_station_map_header.dart'
 import 'package:ecofuel/gas_station_list/widget/map/saved_place_bar.dart';
 import 'package:ecofuel/gas_station_list/widget/map_list_sheet.dart';
 import 'package:ecofuel/gas_station_list/widget/message_state.dart';
+import 'package:ecofuel/gas_station_list/widget/missing_position_state.dart';
 import 'package:ecofuel/gas_station_list/widget/station_sheet_content.dart';
 import 'package:ecofuel/place_search/model/station_search.dart';
 import 'package:ecofuel/place_search/service/place_search_service.dart';
@@ -189,6 +191,14 @@ class _GasStationListPageState extends State<GasStationListPage> {
     return fresh.orBetter(_bestKnownPosition);
   }
 
+  /// Le navigateur repose sa question ; l'appli Android ouvre les réglages, et
+  /// la recherche repart au retour.
+  Future<void> _activatePosition(MissingPositionCause cause) async {
+    if (!await widget.service.openPositionSettings(cause)) {
+      await _nearby.load();
+    }
+  }
+
   /// Le suivi attend une première position : lancé avant, il poserait une
   /// seconde demande d'autorisation.
   void _followPosition() {
@@ -334,6 +344,28 @@ class _GasStationListPageState extends State<GasStationListPage> {
         if (preferences.places.containsKey(kind)) kind,
     ];
 
+    final List<Widget> savedPlaceActions = [
+      for (final kind in savedPlaces)
+        OutlinedButton.icon(
+          onPressed: () => _showSavedPlace(kind),
+          icon: Icon(kind.icon),
+          label: Text(kind.label),
+        ),
+    ];
+
+    if (_nearby.missingPosition case final MissingPositionCause cause) {
+      return Scaffold(
+        body: SafeArea(
+          child: MissingPositionState(
+            cause: cause,
+            onActivate: () => _activatePosition(cause),
+            onSearchPlace: _choosePlace,
+            actions: savedPlaceActions,
+          ),
+        ),
+      );
+    }
+
     return Scaffold(
       body: SafeArea(
         child: errorMessage != null
@@ -343,14 +375,7 @@ class _GasStationListPageState extends State<GasStationListPage> {
                 message: errorMessage,
                 onRetry: _nearby.load,
                 onSearchPlace: _choosePlace,
-                actions: [
-                  for (final kind in savedPlaces)
-                    OutlinedButton.icon(
-                      onPressed: () => _showSavedPlace(kind),
-                      icon: Icon(kind.icon),
-                      label: Text(kind.label),
-                    ),
-                ],
+                actions: savedPlaceActions,
               )
             : MapListSheet(
                 floatsOnMap: !_nearby.isLoading && groups.isNotEmpty,

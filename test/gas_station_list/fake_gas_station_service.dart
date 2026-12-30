@@ -1,5 +1,6 @@
 import 'package:ecofuel/favorites/service/favorite_stations_store.dart';
 import 'package:ecofuel/gas_station_list/enum/fuel_type.dart';
+import 'package:ecofuel/gas_station_list/enum/missing_position_cause.dart';
 import 'package:ecofuel/gas_station_list/enum/search_radius.dart';
 import 'package:ecofuel/preferences/model/user_preferences.dart';
 import 'package:ecofuel/preferences/service/user_preferences_store.dart';
@@ -93,6 +94,14 @@ class FakeGasStationService implements GasStationService {
 
   /// Dernier centre de recherche reçu.
   UserCoordinates? lastCoordinates;
+
+  bool positionGranted = true;
+
+  @override
+  Future<bool> isPositionGranted() async => positionGranted;
+
+  @override
+  Future<bool> openPositionSettings(MissingPositionCause cause) async => false;
 
   /// Simule la position GPS de l'utilisateur.
   @override

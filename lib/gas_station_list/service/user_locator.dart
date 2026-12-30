@@ -1,4 +1,6 @@
+import 'package:ecofuel/gas_station_list/enum/missing_position_cause.dart';
 import 'package:ecofuel/gas_station_list/model/geo_distance.dart';
+import 'package:ecofuel/gas_station_list/model/missing_position_exception.dart';
 import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 
@@ -83,6 +85,13 @@ class UserCoordinates {
 abstract interface class UserLocator {
   Future<UserCoordinates> currentCoordinates();
 
+  /// Vrai si la position est autorisée : la chercher ne posera pas de question.
+  Future<bool> isGranted();
+
+  /// Ouvre les réglages du téléphone ; faux là où c'est impossible, comme dans
+  /// un navigateur.
+  Future<bool> openSettings(MissingPositionCause cause);
+
   /// Chaque nouvelle position, tant que quelqu'un écoute.
   Stream<UserCoordinates> watch();
 }
@@ -102,10 +111,6 @@ class GeolocatorUserLocator implements UserLocator {
 
   static const Duration _approximateLimit = Duration(seconds: 12);
 
-  static const String _refused =
-      'La position a été refusée. Autorisez-la dans les réglages, ou cherchez '
-      'une ville.';
-
   @override
   Future<UserCoordinates> currentCoordinates() async {
     final bool isFirstTime = await _prepare();
@@ -113,6 +118,45 @@ class GeolocatorUserLocator implements UserLocator {
     return _toCoordinates(
       await _locate(isFirstTime ? _firstAnswerLimit : _preciseLimit),
     );
+  }
+
+  @override
+  Future<bool> isGranted() async {
+    try {
+      final LocationPermission permission = await Geolocator.checkPermission();
+
+      return permission == LocationPermission.whileInUse ||
+          permission == LocationPermission.always;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  @override
+  Future<bool> openSettings(MissingPositionCause cause) async {
+    if (kIsWeb) {
+      return false;
+    }
+
+    return switch (cause) {
+      MissingPositionCause.off => Geolocator.openLocationSettings(),
+      MissingPositionCause.blocked => Geolocator.openAppSettings(),
+    };
+  }
+
+  /// Un navigateur répond « refusé » aussi quand la localisation du téléphone
+  /// est coupée ou la question fermée : seul un refus enregistré bloque.
+  Future<MissingPositionException> _refusal() async {
+    try {
+      if (await Geolocator.checkPermission() !=
+          LocationPermission.deniedForever) {
+        return const MissingPositionException(MissingPositionCause.off);
+      }
+    } catch (_) {
+      // Sans réponse du navigateur, les réglages restent la voie sûre.
+    }
+
+    return const MissingPositionException(MissingPositionCause.blocked);
   }
 
   /// Vérifie la permission ; vrai quand le navigateur va encore la demander.
@@ -127,9 +171,7 @@ class GeolocatorUserLocator implements UserLocator {
     }
 
     if (!await Geolocator.isLocationServiceEnabled()) {
-      throw Exception(
-        'La localisation est désactivée. Activez-la, ou cherchez une ville.',
-      );
+      throw const MissingPositionException(MissingPositionCause.off);
     }
 
     var permission = await Geolocator.checkPermission();
@@ -138,9 +180,12 @@ class GeolocatorUserLocator implements UserLocator {
       permission = await Geolocator.requestPermission();
     }
 
-    if (permission == LocationPermission.denied ||
-        permission == LocationPermission.deniedForever) {
-      throw Exception(_refused);
+    if (permission == LocationPermission.denied) {
+      throw const MissingPositionException(MissingPositionCause.off);
+    }
+
+    if (permission == LocationPermission.deniedForever) {
+      throw const MissingPositionException(MissingPositionCause.blocked);
     }
 
     return false;
@@ -152,7 +197,7 @@ class GeolocatorUserLocator implements UserLocator {
     try {
       return await _ask(LocationAccuracy.high).timeout(preciseLimit);
     } on PermissionDeniedException {
-      throw Exception(_refused);
+      throw await _refusal();
     } catch (_) {
       return _approximate();
     }
@@ -162,17 +207,14 @@ class GeolocatorUserLocator implements UserLocator {
     try {
       return await _ask(LocationAccuracy.low).timeout(_approximateLimit);
     } on PermissionDeniedException {
-      throw Exception(_refused);
+      throw await _refusal();
     } catch (_) {
       final Position? last = kIsWeb
           ? null
           : await Geolocator.getLastKnownPosition();
 
       return last ??
-          (throw Exception(
-            'Votre position reste introuvable. Vérifiez que la localisation '
-            'est activée, ou cherchez une ville.',
-          ));
+          (throw const MissingPositionException(MissingPositionCause.off));
     }
   }
 
@@ -203,6 +245,12 @@ class FixedUserLocator implements UserLocator {
 
   @override
   Future<UserCoordinates> currentCoordinates() async => coordinates;
+
+  @override
+  Future<bool> isGranted() async => true;
+
+  @override
+  Future<bool> openSettings(MissingPositionCause cause) async => false;
 
   @override
   Stream<UserCoordinates> watch() => Stream.value(coordinates);
