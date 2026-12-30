@@ -35,9 +35,20 @@ class MapStationSelection {
         .toList();
   }
 
-  /// Les meilleures stations, prix et distance confondus, au plus [limit].
-  List<GasStation> get visible =>
-      EffectivePrice.best(_located, fuel: fuel, count: limit);
+  /// Les meilleures stations, prix et distance confondus, au plus [limit], et
+  /// toujours la moins chère : en tête de liste, elle doit être sur la carte.
+  List<GasStation> get visible {
+    final List<GasStation> best = EffectivePrice.best(
+      _located,
+      fuel: fuel,
+      count: limit,
+    );
+    final GasStation? first = cheapest;
+
+    return first == null || best.any((station) => station.id == first.id)
+        ? best
+        : [...best.take(limit - 1), first];
+  }
 
   /// Stations visibles et leur couleur, de la plus chère à la moins chère.
   ///
@@ -64,9 +75,7 @@ class MapStationSelection {
     return entries;
   }
 
-  /// La moins chère de la zone, que sa fiche signale. Elle peut manquer aux
-  /// meilleures si elle est loin : la fiche d'une autre ne doit pas alors
-  /// prétendre au titre.
+  /// La moins chère de la zone, que sa fiche signale.
   GasStation? get cheapest {
     final List<GasStation> located = _located
       ..sort(GasStationSortCriterion.price.comparatorFor(fuel));
