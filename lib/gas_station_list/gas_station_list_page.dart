@@ -31,6 +31,7 @@ import 'package:ecofuel/preferences/model/saved_preferences.dart';
 import 'package:ecofuel/preferences/model/user_preferences.dart';
 import 'package:ecofuel/preferences/preferences_page.dart';
 import 'package:ecofuel/preferences/service/user_preferences_store.dart';
+import 'package:ecofuel/trip/trip_page.dart';
 import 'package:flutter/material.dart';
 
 class GasStationListPage extends StatefulWidget {
@@ -302,6 +303,19 @@ class _GasStationListPageState extends State<GasStationListPage> {
     );
   }
 
+  void _openTrip() => Navigator.of(context).push<void>(
+    MaterialPageRoute(
+      builder: (_) => TripPage(
+        service: widget.service,
+        fuel: _selectedFuel,
+        locate: _locate,
+        places: _preferences.current?.places ?? const {},
+        car: _car,
+        placeSearch: widget.placeSearch,
+      ),
+    ),
+  );
+
   void _openFavorites() {
     final UserCoordinates? coordinates = _nearby.origin;
 
@@ -439,6 +453,7 @@ class _GasStationListPageState extends State<GasStationListPage> {
                       coveredInsets: coveredInsets,
                       framingInsets: framingInsets,
                       onFavoritesTap: _openFavorites,
+                      onTripTap: _openTrip,
                       onPreferencesTap: () => _editPreferences(preferences),
                       car: preferences.car,
                     ),

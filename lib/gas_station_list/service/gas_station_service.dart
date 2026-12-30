@@ -7,6 +7,8 @@ import 'package:ecofuel/gas_station_list/model/gas_station.dart';
 import 'package:ecofuel/gas_station_list/service/road_distance_source.dart';
 import 'package:ecofuel/gas_station_list/service/station_brand_directory.dart';
 import 'package:ecofuel/gas_station_list/service/user_locator.dart';
+import 'package:ecofuel/trip/model/trip_corridor.dart';
+import 'package:ecofuel/trip/model/trip_route.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
@@ -57,34 +59,58 @@ class GasStationService {
     UserCoordinates? coordinates,
   }) async {
     final center = coordinates ?? await _locator.currentCoordinates();
-    final List<dynamic> items = await _fetchAllAround(center, radius.inKm);
+    final List<dynamic> items = await _fetchAll(
+      (offset) =>
+          _buildUri(center: center, radiusInKm: radius.inKm, offset: offset),
+    );
 
     return _roads.measure(center, _toGasStations(items, await _brandsById()));
   }
 
   /// Toutes les stations de la zone : une seule page en oublierait, et avec
   /// elles peut-être la moins chère.
-  Future<List<dynamic>> _fetchAllAround(
-    UserCoordinates center,
-    int radiusInKm,
-  ) async {
-    final _StationPage first = await _fetchPage(
-      _buildUri(center: center, radiusInKm: radiusInKm, offset: 0),
-    );
+  static Future<List<dynamic>> _fetchAll(Uri Function(int offset) uriAt) async {
+    final _StationPage first = await _fetchPage(uriAt(0));
     final int pages = min((first.total / _pageSize).ceil(), _maxPages);
 
     final List<_StationPage> others = await Future.wait([
       for (int page = 1; page < pages; page++)
-        _fetchPage(
-          _buildUri(
-            center: center,
-            radiusInKm: radiusInKm,
-            offset: page * _pageSize,
-          ),
-        ),
+        _fetchPage(uriAt(page * _pageSize)),
     ]);
 
     return [...first.items, for (final page in others) ...page.items];
+  }
+
+  /// Les stations au bord de [route]. Leur distance est le kilomètre du trajet
+  /// où l'on passe devant.
+  Future<List<GasStation>> fetchStationsAlong(TripRoute route) async {
+    final List<List<dynamic>> found = await Future.wait([
+      for (final condition in TripCorridor.conditionsFor(route))
+        _fetchAll(
+          (offset) => Uri.parse(_baseUrl).replace(
+            queryParameters: {
+              'where': condition,
+              'order_by': 'id',
+              'limit': '$_pageSize',
+              'offset': '$offset',
+            },
+          ),
+        ),
+    ]);
+    final Map<String, GasStation> stations = {
+      for (final station in _toGasStations([
+        for (final items in found) ...items,
+      ], await _brandsById()))
+        station.id: station,
+    };
+
+    return [
+      for (final station in stations.values)
+        if (route.locate(station.latitude, station.longitude)
+            case (:final double offsetInKm, :final double atKm)
+            when offsetInKm <= TripCorridor.widthInKm)
+          station.withRoadDistance(atKm),
+    ];
   }
 
   static Future<_StationPage> _fetchPage(Uri uri) async {

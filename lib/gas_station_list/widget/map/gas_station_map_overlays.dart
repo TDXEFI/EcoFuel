@@ -11,6 +11,7 @@ class GasStationMapOverlays extends StatelessWidget {
     required this.onRecenter,
     this.onFavoritesTap,
     this.onPreferencesTap,
+    this.onTripTap,
   });
 
   final VoidCallback onRecenter;
@@ -20,6 +21,9 @@ class GasStationMapOverlays extends StatelessWidget {
 
   /// Ouvre les réglages ; sans lui, pas de bouton.
   final VoidCallback? onPreferencesTap;
+
+  /// Ouvre la recherche le long d'un trajet ; sans lui, pas de bouton.
+  final VoidCallback? onTripTap;
 
   @override
   Widget build(BuildContext context) {
@@ -37,6 +41,21 @@ class GasStationMapOverlays extends StatelessWidget {
               tooltip: 'Mes favoris',
               onPressed: onFavoritesTap,
               child: const Icon(Icons.star_rounded),
+            ),
+          ),
+
+        // =============================
+        // TRAJET
+        // =============================
+        if (onTripTap != null)
+          Positioned(
+            left: 16,
+            bottom: 56,
+            child: FloatingActionButton.small(
+              heroTag: 'mapTripButton',
+              tooltip: 'Sur mon trajet',
+              onPressed: onTripTap,
+              child: const Icon(Icons.route),
             ),
           ),
 

@@ -9,6 +9,7 @@ import 'package:ecofuel/gas_station_list/model/gas_station.dart';
 import 'package:ecofuel/gas_station_list/service/gas_station_service.dart';
 import 'package:ecofuel/gas_station_list/service/user_locator.dart';
 import 'package:ecofuel/place_search/service/place_search_service.dart';
+import 'package:ecofuel/trip/model/trip_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -119,6 +120,10 @@ class FakeGasStationService implements GasStationService {
     Set<String> ids, {
     required UserCoordinates from,
   }) async => stations.where((station) => ids.contains(station.id)).toList();
+
+  @override
+  Future<List<GasStation>> fetchStationsAlong(TripRoute route) async =>
+      stations;
 
   /// Simule la récupération des stations.
   @override
