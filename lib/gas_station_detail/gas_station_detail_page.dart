@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:ecofuel/gas_station_detail/formatter/price_freshness_formatter.dart';
 import 'package:ecofuel/gas_station_detail/formatter/station_service_formatter.dart';
 import 'package:ecofuel/gas_station_detail/service/directions_launcher.dart';
+import 'package:ecofuel/gas_station_detail/service/fuel_log_launcher.dart';
 import 'package:ecofuel/gas_station_detail/widget/freshness_note.dart';
 import 'package:ecofuel/gas_station_detail/widget/headline_price.dart';
 import 'package:ecofuel/gas_station_detail/widget/other_fuel_prices.dart';
@@ -37,6 +38,7 @@ class GasStationDetailPage extends StatefulWidget {
     this.departureLabel,
     this.routeService = const RouteService(),
     this.directionsLauncher = const DirectionsLauncher(),
+    this.fuelLogLauncher = const FuelLogLauncher(),
     this.now,
   });
 
@@ -63,6 +65,7 @@ class GasStationDetailPage extends StatefulWidget {
   final RouteService routeService;
 
   final DirectionsLauncher directionsLauncher;
+  final FuelLogLauncher fuelLogLauncher;
 
   /// N'existe que pour rendre l'ancienneté du relevé testable.
   final DateTime? now;
@@ -204,13 +207,22 @@ class _GasStationDetailPageState extends State<GasStationDetailPage> {
       start: start == null || start.isRough ? null : start,
     );
 
-    if (opened || !mounted) {
-      return;
+    if (!opened) {
+      _say('Impossible d\'ouvrir Google Maps.');
     }
+  }
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Impossible d\'ouvrir Google Maps.')),
-    );
+  Future<void> _openFuelLog() async {
+    if (!await widget.fuelLogLauncher.open(_station)) {
+      _say('Impossible d\'ouvrir le carnet de pleins.');
+    }
+  }
+
+  void _say(String message) {
+    if (mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
+    }
   }
 
   String get _eyebrow {
@@ -352,6 +364,19 @@ class _GasStationDetailPageState extends State<GasStationDetailPage> {
                         text: PriceFreshnessFormatter.format(
                           updatedAt,
                           now: widget.now ?? DateTime.now(),
+                        ),
+                      ),
+                    if (widget.fuelLogLauncher.isAvailable)
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton.icon(
+                          onPressed: _openFuelLog,
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: context.colors.primary,
+                            minimumSize: const Size(0, 48),
+                          ),
+                          icon: const Icon(Icons.edit_note),
+                          label: const Text('J\'ai fait le plein'),
                         ),
                       ),
                   ],
