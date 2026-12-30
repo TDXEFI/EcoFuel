@@ -44,4 +44,47 @@ void main() {
     expect(passed, hasLength(4));
     await events.close();
   });
+
+  test(
+    'un zoom à deux doigts demande moins de tuiles qu\'un glissement',
+    () async {
+      final camera = MapCamera.initialCamera(const MapOptions());
+      var time = DateTime(2026);
+      final events = StreamController<TileUpdateEvent>(sync: true);
+      final passed = <MapEvent>[];
+      events.stream
+          .transform(calmTileUpdates(now: () => time))
+          .listen((event) => passed.add(event.mapEvent));
+
+      void pinch(double zoom) => events.add(
+        TileUpdateEvent(
+          mapEvent: MapEventMove(
+            source: MapEventSource.onMultiFinger,
+            oldCamera: camera,
+            camera: camera.withPosition(zoom: zoom),
+          ),
+        ),
+      );
+
+      pinch(12);
+      time = time.add(const Duration(milliseconds: 300));
+      pinch(11);
+      expect(passed, hasLength(1));
+
+      events.add(
+        TileUpdateEvent(
+          mapEvent: MapEventMoveEnd(
+            source: MapEventSource.multiFingerEnd,
+            camera: camera,
+          ),
+        ),
+      );
+      expect(passed, hasLength(2));
+
+      time = time.add(const Duration(milliseconds: 500));
+      pinch(10);
+      expect(passed, hasLength(3));
+      await events.close();
+    },
+  );
 }

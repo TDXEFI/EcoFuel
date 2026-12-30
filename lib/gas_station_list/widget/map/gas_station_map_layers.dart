@@ -76,6 +76,9 @@ class _GasStationMapLayersState extends State<GasStationMapLayers> {
 
   final TileUpdateTransformer _baseUpdates = calmTileUpdates();
   final TileUpdateTransformer _labelUpdates = calmTileUpdates();
+  final TileUpdateTransformer _underlayUpdates = calmTileUpdates(
+    pinchInterval: const Duration(milliseconds: 120),
+  );
 
   late final ValueNotifier<double> _zoom = ValueNotifier(widget.initialZoom);
 
@@ -107,6 +110,21 @@ class _GasStationMapLayersState extends State<GasStationMapLayers> {
     tileDisplay: const TileDisplay.instantaneous(),
     tileUpdateTransformer: updates,
     tileBuilder: _watchTile,
+    userAgentPackageName: 'com.example.ecofuel',
+  );
+
+  /// Carte grossière sous la vraie, trois zooms plus large et en avance sur
+  /// les bords : au dézoom, elle évite le vide le temps que les tuiles nettes
+  /// arrivent.
+  static const int _underlaySteps = 3;
+
+  TileLayer _underlay(String name) => TileLayer(
+    urlTemplate: '$_esriCanvas/$name/$_esriTile',
+    tileDimension: 256 << _underlaySteps,
+    zoomOffset: -_underlaySteps.toDouble(),
+    maxNativeZoom: 16,
+    tileDisplay: const TileDisplay.instantaneous(),
+    tileUpdateTransformer: _underlayUpdates,
     userAgentPackageName: 'com.example.ecofuel',
   );
 
@@ -189,6 +207,7 @@ class _GasStationMapLayersState extends State<GasStationMapLayers> {
         // noms de lieux viennent d'une seconde couche, posée par-dessus. Esri
         // ne dessine pas au-delà du zoom 16 : la carte agrandit alors les
         // dernières tuiles.
+        _underlay('World_${canvas}_Base'),
         ValueListenableBuilder<int>(
           valueListenable: _tilePass,
           builder: (context, _, _) =>
