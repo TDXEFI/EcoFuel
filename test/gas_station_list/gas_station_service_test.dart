@@ -56,7 +56,7 @@ void main() {
     final web = _FakeWeb(total: 250);
     final stations = await withWeb(
       web,
-      () => buildService().fetchNearbyStations(radius: SearchRadius.thirtyKm),
+      () => buildService().fetchNearbyStations(radius: SearchRadius.fiftyKm),
     );
 
     expect(web.priceCalls.map((uri) => uri.queryParameters['offset']), [
@@ -66,7 +66,7 @@ void main() {
     ]);
     expect(
       web.priceCalls.first.queryParameters['where'],
-      "within_distance(geom,geom'POINT(4.84 45.75)',30km)",
+      "within_distance(geom,geom'POINT(4.84 45.75)',50km)",
     );
     expect(stations, hasLength(250));
     expect(stations.first.outOfStockFuels, {FuelType.sp95, FuelType.e85});

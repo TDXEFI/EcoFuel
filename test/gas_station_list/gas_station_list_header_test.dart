@@ -50,11 +50,11 @@ void main() {
       }
 
       await tester.tap(
-        find.widgetWithText(PopupMenuItem<SearchRadius>, '20 km'),
+        find.widgetWithText(PopupMenuItem<SearchRadius>, '25 km'),
       );
       await tester.pumpAndSettle();
 
-      expect(selected, SearchRadius.twentyKm);
+      expect(selected, SearchRadius.twentyFiveKm);
     });
   });
 }

@@ -32,21 +32,21 @@ void main() {
     await tester.pumpAndSettle(const Duration(milliseconds: 400));
     await tester.tap(find.text('Lyon'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('20 km'));
+    await tester.tap(find.text('25 km'));
     await tester.pump();
     await tester.tap(find.text('Voir les stations'));
     await tester.pumpAndSettle();
 
     expect(service.lastCoordinates!.latitude, 45.758);
     expect(service.lastCoordinates!.longitude, 4.835);
-    expect(service.lastRadius, SearchRadius.twentyKm);
+    expect(service.lastRadius, SearchRadius.twentyFiveKm);
     expect(find.text('Lyon'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Revenir à ma position'));
     await tester.pumpAndSettle();
 
     expect(service.lastCoordinates!.latitude, 47.2184);
-    expect(find.text('20 km'), findsWidgets);
+    expect(find.text('25 km'), findsWidgets);
   });
 }
 

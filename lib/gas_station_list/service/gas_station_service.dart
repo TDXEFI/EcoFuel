@@ -34,7 +34,7 @@ class GasStationService {
   /// Le plus que l'API accepte de renvoyer en une fois.
   static const int _pageSize = 100;
 
-  /// Garde-fou : mille stations couvrent trente kilomètres autour de Paris.
+  /// Garde-fou : mille stations couvrent cinquante kilomètres autour de Paris.
   static const int _maxPages = 10;
 
   Future<UserCoordinates> currentCoordinates() {

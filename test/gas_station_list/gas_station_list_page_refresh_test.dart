@@ -89,12 +89,12 @@ void main() {
       await tester.tap(find.byTooltip('Changer le rayon').hitTestable());
       await tester.pumpAndSettle();
       await tester.tap(
-        find.widgetWithText(PopupMenuItem<SearchRadius>, '20 km'),
+        find.widgetWithText(PopupMenuItem<SearchRadius>, '25 km'),
       );
       await tester.pumpAndSettle();
 
       expect(service.callCount, 2);
-      expect(service.lastRadius, SearchRadius.twentyKm);
+      expect(service.lastRadius, SearchRadius.twentyFiveKm);
     });
   });
 }

@@ -70,14 +70,14 @@ void main() {
       await tester.tap(find.text('Lyon'));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('20 km'));
+      await tester.tap(find.text('25 km'));
       await tester.tap(find.text('SP98'));
       await tester.pump();
       await tester.tap(find.text('Voir les stations'));
       await tester.pumpAndSettle();
 
       expect(search()!.place, lyon);
-      expect(search()!.radius, SearchRadius.twentyKm);
+      expect(search()!.radius, SearchRadius.twentyFiveKm);
       expect(search()!.fuel, FuelType.sp98);
     });
 

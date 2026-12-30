@@ -55,14 +55,14 @@ void main() {
     expect(find.text('2 · SP98'), findsOneWidget);
     expect(find.text('E85'), findsOneWidget);
 
-    await tester.tap(find.text('30 km'));
+    await tester.tap(find.text('50 km'));
     await tester.pump();
     await tester.tap(submit);
     await tester.pumpAndSettle();
 
     expect(store.saved!.fuel, FuelType.diesel);
     expect(store.saved!.secondFuel, FuelType.sp98);
-    expect(service.lastRadius, SearchRadius.thirtyKm);
+    expect(service.lastRadius, SearchRadius.fiftyKm);
     expect(find.textContaining('1,834'), findsWidgets);
     expect(find.text('SP98 1,999 €'), findsOneWidget);
 
@@ -72,7 +72,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Bienvenue sur EcoFuel'), findsNothing);
-    expect(find.text('30 km'), findsWidgets);
+    expect(find.text('50 km'), findsWidgets);
   });
 
   testWidgets('signale la rupture du second carburant', (tester) async {
@@ -106,14 +106,25 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Mes réglages'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('20 km'));
+    await tester.tap(find.text('25 km'));
     await tester.pump();
     await tester.tap(find.text('Voir les stations'));
     await tester.pumpAndSettle();
 
-    expect(store.saved!.radius, SearchRadius.twentyKm);
+    expect(store.saved!.radius, SearchRadius.twentyFiveKm);
     expect(store.saved!.fuel, FuelType.diesel);
-    expect(service.lastRadius, SearchRadius.twentyKm);
+    expect(service.lastRadius, SearchRadius.twentyFiveKm);
+  });
+
+  test('un ancien rayon de 30 km devient 25 km', () async {
+    SharedPreferencesAsyncPlatform.instance =
+        InMemorySharedPreferencesAsync.withData({
+          'preferredFuel': 'diesel',
+          'searchRadius': 'thirtyKm',
+        });
+    final store = DeviceUserPreferencesStore(SharedPreferencesAsync());
+
+    expect((await store.load())!.radius, SearchRadius.twentyFiveKm);
   });
 
   test('reprend un appareil réglé en minutes', () async {
@@ -129,10 +140,10 @@ void main() {
     await store.save(
       const UserPreferences(
         fuel: FuelType.diesel,
-        radius: SearchRadius.thirtyKm,
+        radius: SearchRadius.fiftyKm,
       ),
     );
-    expect((await store.load())!.radius, SearchRadius.thirtyKm);
+    expect((await store.load())!.radius, SearchRadius.fiftyKm);
   });
 
   test('garde les réglages sur l\'appareil', () async {
@@ -146,17 +157,20 @@ void main() {
       const UserPreferences(
         fuel: FuelType.e85,
         secondFuel: FuelType.e10,
-        radius: SearchRadius.twentyKm,
+        radius: SearchRadius.twentyFiveKm,
       ),
     );
     expect((await store.load())!.secondFuel, FuelType.e10);
 
     await store.save(
-      const UserPreferences(fuel: FuelType.e85, radius: SearchRadius.twentyKm),
+      const UserPreferences(
+        fuel: FuelType.e85,
+        radius: SearchRadius.twentyFiveKm,
+      ),
     );
     final reloaded = await store.load();
     expect(reloaded!.fuel, FuelType.e85);
     expect(reloaded.secondFuel, isNull);
-    expect(reloaded.radius, SearchRadius.twentyKm);
+    expect(reloaded.radius, SearchRadius.twentyFiveKm);
   });
 }

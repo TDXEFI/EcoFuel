@@ -80,19 +80,22 @@ class DeviceUserPreferencesStore implements UserPreferencesStore {
     }
   }
 
-  /// Un appareil réglé en minutes garde un rayon proche de ce qu'il voyait,
+  /// Un appareil réglé en minutes, ou sur un rayon disparu, garde un rayon proche de ce qu'il voyait,
   /// sans qu'on lui repose les questions.
-  Future<SearchRadius?> _readRadius() async =>
-      SearchRadius.values.asNameMap()[await _read(
-        _PreferenceKey.searchRadius,
-      )] ??
-      switch (await _read(_PreferenceKey.travelTime)) {
-        'tenMinutes' => SearchRadius.fiveKm,
-        'fifteenMinutes' => SearchRadius.tenKm,
-        'twentyMinutes' => SearchRadius.tenKm,
-        'thirtyMinutes' => SearchRadius.twentyKm,
-        _ => null,
-      };
+  Future<SearchRadius?> _readRadius() async {
+    final String? stored = await _read(_PreferenceKey.searchRadius);
+
+    return SearchRadius.values.asNameMap()[stored] ??
+        switch (stored ?? await _read(_PreferenceKey.travelTime)) {
+          // Les anciens rayons de 20 et 30 km.
+          'twentyKm' || 'thirtyKm' => SearchRadius.twentyFiveKm,
+          'tenMinutes' => SearchRadius.fiveKm,
+          'fifteenMinutes' => SearchRadius.tenKm,
+          'twentyMinutes' => SearchRadius.tenKm,
+          'thirtyMinutes' => SearchRadius.twentyFiveKm,
+          _ => null,
+        };
+  }
 
   /// Une adresse illisible se redemande sans perdre les autres réglages.
   Future<SearchPlace?> _readPlace(SavedPlace kind) async {

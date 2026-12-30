@@ -2,8 +2,8 @@
 enum SearchRadius {
   fiveKm(5, mapStationLimit: 10),
   tenKm(10, mapStationLimit: 10),
-  twentyKm(20, mapStationLimit: 15),
-  thirtyKm(30, mapStationLimit: 20);
+  twentyFiveKm(25, mapStationLimit: 20),
+  fiftyKm(50, mapStationLimit: 30);
 
   const SearchRadius(this.inKm, {required this.mapStationLimit});
 

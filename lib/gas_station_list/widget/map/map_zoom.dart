@@ -6,7 +6,7 @@ abstract final class MapZoom {
   static double forRadius(SearchRadius radius) => switch (radius) {
     SearchRadius.fiveKm => 12.4,
     SearchRadius.tenKm => 11.4,
-    SearchRadius.twentyKm => 10.4,
-    SearchRadius.thirtyKm => 9.8,
+    SearchRadius.twentyFiveKm => 10.1,
+    SearchRadius.fiftyKm => 9.1,
   };
 }
