@@ -9,6 +9,7 @@ import 'package:ecofuel/gas_station_list/service/user_locator.dart';
 import 'package:ecofuel/gas_station_list/widget/map/gas_station_map_layers.dart';
 import 'package:ecofuel/gas_station_list/widget/map/gas_station_map_overlays.dart';
 import 'package:ecofuel/gas_station_list/widget/map/map_station_selection.dart';
+import 'package:ecofuel/preferences/model/car.dart';
 import 'package:ecofuel/gas_station_list/widget/map/map_zoom.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -28,6 +29,7 @@ class GasStationMap extends StatefulWidget {
     this.searchCenter,
     this.onFavoritesTap,
     this.onPreferencesTap,
+    this.car = const Car(),
     this.routeService = const RouteService(),
     this.coveredInsets = const AlwaysStoppedAnimation(EdgeInsets.zero),
     this.framingInsets = EdgeInsets.zero,
@@ -54,6 +56,8 @@ class GasStationMap extends StatefulWidget {
   /// Ouvre l'écran des favoris, depuis le bouton à gauche du recentrage.
   final VoidCallback? onFavoritesTap;
   final VoidCallback? onPreferencesTap;
+
+  final Car car;
 
   /// Donne à la fiche d'une station la durée du trajet.
   final RouteService routeService;
@@ -169,6 +173,7 @@ class _GasStationMapState extends State<GasStationMap> {
       locate: widget.locate,
       isCheapest: station.id == _selection.cheapest?.id,
       routeService: widget.routeService,
+      car: widget.car,
     );
   }
 

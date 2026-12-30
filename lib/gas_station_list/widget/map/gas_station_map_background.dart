@@ -3,6 +3,7 @@ import 'package:ecofuel/gas_station_list/enum/search_radius.dart';
 import 'package:ecofuel/gas_station_list/model/gas_station.dart';
 import 'package:ecofuel/gas_station_list/service/user_locator.dart';
 import 'package:ecofuel/gas_station_list/widget/map/gas_station_map.dart';
+import 'package:ecofuel/preferences/model/car.dart';
 import 'package:ecofuel/theme/app_colors.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -22,6 +23,7 @@ class GasStationMapBackground extends StatelessWidget {
     this.searchCenter,
     this.onFavoritesTap,
     this.onPreferencesTap,
+    this.car = const Car(),
   });
 
   final List<GasStation> stations;
@@ -39,6 +41,7 @@ class GasStationMapBackground extends StatelessWidget {
   final UserCoordinates? searchCenter;
   final VoidCallback? onFavoritesTap;
   final VoidCallback? onPreferencesTap;
+  final Car car;
 
   @override
   Widget build(BuildContext context) {
@@ -66,6 +69,7 @@ class GasStationMapBackground extends StatelessWidget {
       framingInsets: framingInsets,
       onFavoritesTap: onFavoritesTap,
       onPreferencesTap: onPreferencesTap,
+      car: car,
     );
   }
 }

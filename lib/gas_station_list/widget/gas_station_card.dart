@@ -2,7 +2,7 @@ import 'package:ecofuel/favorites/widget/favorite_star_button.dart';
 import 'package:ecofuel/gas_station_list/enum/fuel_type.dart';
 import 'package:ecofuel/gas_station_list/formatter/address_formatter.dart';
 import 'package:ecofuel/gas_station_list/model/gas_station.dart';
-import 'package:ecofuel/gas_station_list/model/tank_saving.dart';
+import 'package:ecofuel/preferences/model/car.dart';
 import 'package:ecofuel/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -20,6 +20,7 @@ class GasStationCard extends StatelessWidget {
     this.onFavoriteTap,
     this.secondFuel,
     this.savingInEuros,
+    this.tankInLitres = Car.averageTankInLitres,
   });
 
   factory GasStationCard.standard(
@@ -56,6 +57,7 @@ class GasStationCard extends StatelessWidget {
     VoidCallback? onFavoriteTap,
     FuelType? secondFuel,
     int? savingInEuros,
+    int tankInLitres = Car.averageTankInLitres,
   }) => GasStationCard._(
     key: key,
     station: station,
@@ -68,6 +70,7 @@ class GasStationCard extends StatelessWidget {
     onFavoriteTap: onFavoriteTap,
     secondFuel: secondFuel,
     savingInEuros: savingInEuros,
+    tankInLitres: tankInLitres,
   );
 
   /// Ce que la carte affichera en titre. Exposé pour que la liste puisse
@@ -90,6 +93,9 @@ class GasStationCard extends StatelessWidget {
 
   /// Gain sur un plein face à la plus chère ; `null` s'il ne vaut pas la peine.
   final int? savingInEuros;
+
+  /// Le plein sur lequel [savingInEuros] est compté.
+  final int tankInLitres;
 
   final bool isHighlighted;
   final VoidCallback? onTap;
@@ -137,7 +143,7 @@ class GasStationCard extends StatelessWidget {
   String get _highlight => [
     'Le moins cher',
     if (savingInEuros case final int euros)
-      'jusqu\'à $euros € de moins sur ${TankSaving.tankInLitres} L',
+      'jusqu\'à $euros € de moins sur $tankInLitres L',
   ].join(' · ');
 
   /// Rien si la station ne vend pas ce second carburant.

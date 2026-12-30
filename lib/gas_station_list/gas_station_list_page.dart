@@ -26,6 +26,7 @@ import 'package:ecofuel/place_search/model/station_search.dart';
 import 'package:ecofuel/place_search/service/place_search_service.dart';
 import 'package:ecofuel/place_search/widget/place_search_sheet.dart';
 import 'package:ecofuel/preferences/enum/saved_place.dart';
+import 'package:ecofuel/preferences/model/car.dart';
 import 'package:ecofuel/preferences/model/saved_preferences.dart';
 import 'package:ecofuel/preferences/model/user_preferences.dart';
 import 'package:ecofuel/preferences/preferences_page.dart';
@@ -277,6 +278,8 @@ class _GasStationListPageState extends State<GasStationListPage> {
     }
   }
 
+  Car get _car => _preferences.current?.car ?? const Car();
+
   SavedPlace? get _savedPlace =>
       _preferences.current?.savedPlaceAt(_nearby.place);
 
@@ -295,6 +298,7 @@ class _GasStationListPageState extends State<GasStationListPage> {
       isCheapest: isCheapest,
       savedDeparture: _savedPlace == null ? null : _nearby.place?.coordinates,
       departureLabel: _savedPlace?.from,
+      car: _car,
     );
   }
 
@@ -315,6 +319,7 @@ class _GasStationListPageState extends State<GasStationListPage> {
       lastPosition: _bestKnownPosition,
       locate: _locate,
       secondFuelOf: _preferences.current?.companionOf,
+      car: _car,
     );
   }
 
@@ -435,12 +440,14 @@ class _GasStationListPageState extends State<GasStationListPage> {
                       framingInsets: framingInsets,
                       onFavoritesTap: _openFavorites,
                       onPreferencesTap: () => _editPreferences(preferences),
+                      car: preferences.car,
                     ),
                 sliverBuilder: (peekKey) => StationSheetContent(
                   isLoading: _nearby.isLoading,
                   groups: groups,
                   fuel: _selectedFuel,
                   secondFuel: preferences.companionOf(_selectedFuel),
+                  car: preferences.car,
                   radius: _nearby.radius,
                   peekKey: peekKey,
                   maxPriceInCents: _maxPriceInCents,

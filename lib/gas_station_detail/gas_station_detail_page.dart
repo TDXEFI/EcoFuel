@@ -4,6 +4,7 @@ import 'package:ecofuel/gas_station_detail/formatter/price_freshness_formatter.d
 import 'package:ecofuel/gas_station_detail/formatter/station_service_formatter.dart';
 import 'package:ecofuel/gas_station_detail/service/directions_launcher.dart';
 import 'package:ecofuel/gas_station_detail/service/fuel_log_launcher.dart';
+import 'package:ecofuel/gas_station_detail/widget/car_cost_note.dart';
 import 'package:ecofuel/gas_station_detail/widget/freshness_note.dart';
 import 'package:ecofuel/gas_station_detail/widget/headline_price.dart';
 import 'package:ecofuel/gas_station_detail/widget/other_fuel_prices.dart';
@@ -17,6 +18,7 @@ import 'package:ecofuel/gas_station_list/model/route_result.dart';
 import 'package:ecofuel/gas_station_list/service/route_service.dart';
 import 'package:ecofuel/gas_station_list/service/user_locator.dart';
 import 'package:ecofuel/gas_station_list/widget/gas_station_card.dart';
+import 'package:ecofuel/preferences/model/car.dart';
 import 'package:ecofuel/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -36,6 +38,7 @@ class GasStationDetailPage extends StatefulWidget {
     this.isCheapest = false,
     this.savedDeparture,
     this.departureLabel,
+    this.car = const Car(),
     this.routeService = const RouteService(),
     this.directionsLauncher = const DirectionsLauncher(),
     this.fuelLogLauncher = const FuelLogLauncher(),
@@ -62,6 +65,8 @@ class GasStationDetailPage extends StatefulWidget {
   /// « depuis la maison », pour dire d'où part la durée.
   final String? departureLabel;
 
+  final Car car;
+
   final RouteService routeService;
 
   final DirectionsLauncher directionsLauncher;
@@ -81,6 +86,7 @@ class GasStationDetailPage extends StatefulWidget {
     bool isCheapest = false,
     UserCoordinates? savedDeparture,
     String? departureLabel,
+    Car car = const Car(),
     RouteService routeService = const RouteService(),
   }) {
     return Navigator.of(context).push<void>(
@@ -94,6 +100,7 @@ class GasStationDetailPage extends StatefulWidget {
           isCheapest: isCheapest,
           savedDeparture: savedDeparture,
           departureLabel: departureLabel,
+          car: car,
           routeService: routeService,
         ),
       ),
@@ -352,6 +359,12 @@ class _GasStationDetailPageState extends State<GasStationDetailPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   spacing: 20,
                   children: [
+                    if (price != null)
+                      CarCostNote(
+                        car: widget.car,
+                        pricePerLitre: price,
+                        roadDistanceInKm: _route?.distanceInKm,
+                      ),
                     OtherFuelPrices(
                       station: _station,
                       selectedFuel: widget.fuel,

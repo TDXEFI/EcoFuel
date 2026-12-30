@@ -2,6 +2,7 @@ import 'package:ecofuel/gas_station_list/enum/fuel_type.dart';
 import 'package:ecofuel/gas_station_list/enum/search_radius.dart';
 import 'package:ecofuel/place_search/model/search_place.dart';
 import 'package:ecofuel/preferences/enum/saved_place.dart';
+import 'package:ecofuel/preferences/model/car.dart';
 
 /// Ce que l'utilisateur veut retrouver à chaque ouverture.
 class UserPreferences {
@@ -10,6 +11,7 @@ class UserPreferences {
     required this.radius,
     this.secondFuel,
     this.places = const {},
+    this.car = const Car(),
   });
 
   /// Carburant préféré : les stations sont classées à son prix.
@@ -22,6 +24,8 @@ class UserPreferences {
 
   /// Maison et travail, s'ils ont été renseignés.
   final Map<SavedPlace, SearchPlace> places;
+
+  final Car car;
 
   /// L'adresse gardée qui correspond à [place], s'il y en a une.
   SavedPlace? savedPlaceAt(SearchPlace? place) => place == null

@@ -4,6 +4,7 @@ import 'package:ecofuel/gas_station_list/enum/fuel_type.dart';
 import 'package:ecofuel/gas_station_list/enum/search_radius.dart';
 import 'package:ecofuel/place_search/model/search_place.dart';
 import 'package:ecofuel/preferences/enum/saved_place.dart';
+import 'package:ecofuel/preferences/model/car.dart';
 import 'package:ecofuel/preferences/model/user_preferences.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -26,7 +27,9 @@ enum _PreferenceKey {
   /// Temps de route, remplacé par [searchRadius] : lu seulement.
   travelTime,
   homePlace,
-  workPlace;
+  workPlace,
+  carTank,
+  carConsumption;
 
   static _PreferenceKey ofPlace(SavedPlace place) => switch (place) {
     SavedPlace.home => homePlace,
@@ -59,6 +62,16 @@ class DeviceUserPreferencesStore implements UserPreferencesStore {
       places: {
         for (final kind in SavedPlace.values) kind: ?await _readPlace(kind),
       },
+      car: Car(
+        tankInLitres: await _readChoice(
+          _PreferenceKey.carTank,
+          Car.tankChoices,
+        ),
+        consumptionPerHundredKm: await _readChoice(
+          _PreferenceKey.carConsumption,
+          Car.consumptionChoices,
+        ),
+      ),
     );
   }
 
@@ -78,6 +91,12 @@ class DeviceUserPreferencesStore implements UserPreferencesStore {
     for (final kind in SavedPlace.values) {
       await _savePlace(kind, preferences.places[kind]);
     }
+
+    await _saveChoice(_PreferenceKey.carTank, preferences.car.tankInLitres);
+    await _saveChoice(
+      _PreferenceKey.carConsumption,
+      preferences.car.consumptionPerHundredKm,
+    );
   }
 
   /// Un appareil réglé en minutes, ou sur un rayon disparu, garde un rayon proche de ce qu'il voyait,
@@ -121,6 +140,18 @@ class DeviceUserPreferencesStore implements UserPreferencesStore {
         ? _preferences.remove(key)
         : _preferences.setString(key, jsonEncode(place.toJson()));
   }
+
+  /// Une valeur retirée des [choices] redevient inconnue : aucune pastille ne
+  /// pourrait la montrer.
+  Future<int?> _readChoice(_PreferenceKey key, List<int> choices) async {
+    final int? stored = await _preferences.getInt(key.name);
+
+    return choices.contains(stored) ? stored : null;
+  }
+
+  Future<void> _saveChoice(_PreferenceKey key, int? value) => value == null
+      ? _preferences.remove(key.name)
+      : _preferences.setInt(key.name, value);
 
   Future<String?> _read(_PreferenceKey key) => _preferences.getString(key.name);
 

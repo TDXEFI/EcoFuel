@@ -5,14 +5,13 @@ import 'package:ecofuel/gas_station_list/model/gas_station.dart';
 
 /// Ce que la moins chère fait gagner sur un plein, face à la plus chère.
 abstract final class TankSaving {
-  static const int tankInLitres = 50;
-
   /// En euros entiers, arrondi en dessous. `null` si le gain est inférieur à
   /// un euro, ou si le meilleur prix est trop ancien pour promettre un gain.
   static int? inEuros({
     required GasStation cheapest,
     required Iterable<GasStation> stations,
     required FuelType fuel,
+    required int tankInLitres,
   }) {
     final double? best = cheapest.priceFor(fuel);
 

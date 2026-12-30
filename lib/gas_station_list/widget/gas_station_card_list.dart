@@ -3,6 +3,7 @@ import 'package:ecofuel/gas_station_list/model/gas_station.dart';
 import 'package:ecofuel/gas_station_list/model/gas_station_group.dart';
 import 'package:ecofuel/gas_station_list/model/tank_saving.dart';
 import 'package:ecofuel/gas_station_list/widget/gas_station_card.dart';
+import 'package:ecofuel/preferences/model/car.dart';
 import 'package:ecofuel/gas_station_list/widget/gas_station_list_attribution.dart';
 import 'package:flutter/material.dart';
 
@@ -30,6 +31,7 @@ class GasStationCardList extends StatelessWidget {
     this.favoriteIds = const {},
     this.onFavoriteTap,
     this.secondFuel,
+    this.car = const Car(),
   });
 
   /// Marges de la liste. Le haut est réduit : la poignée de la feuille, juste
@@ -40,6 +42,7 @@ class GasStationCardList extends StatelessWidget {
   final List<GasStationGroup> groups;
   final FuelType fuel;
   final FuelType? secondFuel;
+  final Car car;
   final GasStationTapCallback onStationTap;
 
   /// Posée sur le bloc des [peekCount] premières cartes, marge haute
@@ -123,7 +126,9 @@ class GasStationCardList extends StatelessWidget {
             cheapest: station,
             stations: groups.map((group) => group.representative),
             fuel: fuel,
+            tankInLitres: car.tank,
           ),
+          tankInLitres: car.tank,
         );
       }
 

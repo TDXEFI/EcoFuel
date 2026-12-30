@@ -9,6 +9,7 @@ import 'package:ecofuel/gas_station_list/service/gas_station_service.dart';
 import 'package:ecofuel/gas_station_list/service/user_locator.dart';
 import 'package:ecofuel/gas_station_list/widget/gas_station_card.dart';
 import 'package:ecofuel/gas_station_list/widget/message_state.dart';
+import 'package:ecofuel/preferences/model/car.dart';
 import 'package:ecofuel/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 
@@ -25,6 +26,7 @@ class FavoritesPage extends StatefulWidget {
     this.lastPosition,
     this.locate,
     this.secondFuelOf,
+    this.car = const Car(),
   });
 
   final FavoriteStations favorites;
@@ -46,6 +48,8 @@ class FavoritesPage extends StatefulWidget {
   /// Second carburant à montrer à côté de celui choisi.
   final FuelType? Function(FuelType fuel)? secondFuelOf;
 
+  final Car car;
+
   static Future<void> open(
     BuildContext context, {
     required FavoriteStations favorites,
@@ -56,6 +60,7 @@ class FavoritesPage extends StatefulWidget {
     UserCoordinates? lastPosition,
     Future<UserCoordinates> Function()? locate,
     FuelType? Function(FuelType fuel)? secondFuelOf,
+    Car car = const Car(),
   }) {
     return Navigator.of(context).push<void>(
       MaterialPageRoute(
@@ -68,6 +73,7 @@ class FavoritesPage extends StatefulWidget {
           lastPosition: lastPosition,
           locate: locate,
           secondFuelOf: secondFuelOf,
+          car: car,
         ),
       ),
     );
@@ -151,6 +157,7 @@ class _FavoritesPageState extends State<FavoritesPage> {
       radius: widget.radius,
       userCoordinates: widget.lastPosition,
       locate: widget.locate,
+      car: widget.car,
     );
   }
 

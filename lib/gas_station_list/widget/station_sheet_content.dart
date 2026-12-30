@@ -4,6 +4,7 @@ import 'package:ecofuel/gas_station_list/model/gas_station.dart';
 import 'package:ecofuel/gas_station_list/model/gas_station_group.dart';
 import 'package:ecofuel/gas_station_list/model/price_filter.dart';
 import 'package:ecofuel/gas_station_list/widget/gas_station_card_list.dart';
+import 'package:ecofuel/preferences/model/car.dart';
 import 'package:ecofuel/gas_station_list/widget/message_state.dart';
 import 'package:flutter/material.dart';
 
@@ -26,6 +27,7 @@ class StationSheetContent extends StatelessWidget {
     this.favoriteIds = const {},
     this.onFavoriteTap,
     this.secondFuel,
+    this.car = const Car(),
     this.maxPriceInCents,
   });
 
@@ -35,6 +37,7 @@ class StationSheetContent extends StatelessWidget {
   final List<GasStationGroup> groups;
   final FuelType fuel;
   final FuelType? secondFuel;
+  final Car car;
 
   /// Prix maximum choisi, rappelé quand il ne laisse aucune station.
   final int? maxPriceInCents;
@@ -83,6 +86,7 @@ class StationSheetContent extends StatelessWidget {
       groups: groups,
       fuel: fuel,
       secondFuel: secondFuel,
+      car: car,
       peekKey: peekKey,
       updatedAt: updatedAt,
       onStationTap: onStationTap,

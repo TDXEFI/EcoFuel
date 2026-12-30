@@ -4,8 +4,10 @@ import 'package:ecofuel/place_search/model/search_place.dart';
 import 'package:ecofuel/place_search/service/place_search_service.dart';
 import 'package:ecofuel/place_search/widget/search_option_chips.dart';
 import 'package:ecofuel/place_search/widget/search_sheet_parts.dart';
+import 'package:ecofuel/preferences/model/car.dart';
 import 'package:ecofuel/preferences/model/user_preferences.dart';
 import 'package:ecofuel/preferences/enum/saved_place.dart';
+import 'package:ecofuel/preferences/widget/car_fields.dart';
 import 'package:ecofuel/preferences/widget/fuel_choice.dart';
 import 'package:ecofuel/preferences/widget/saved_place_fields.dart';
 import 'package:ecofuel/theme/app_colors.dart';
@@ -59,6 +61,8 @@ class _PreferencesPageState extends State<PreferencesPage> {
 
   late Map<SavedPlace, SearchPlace> _places = {...?widget.initial?.places};
 
+  late Car _car = widget.initial?.car ?? const Car();
+
   bool get _isFirstOpening => widget.initial == null;
 
   void _submit() {
@@ -68,6 +72,7 @@ class _PreferencesPageState extends State<PreferencesPage> {
         secondFuel: _fuels.elementAtOrNull(1),
         radius: _radius,
         places: _places,
+        car: _car,
       ),
     );
   }
@@ -131,6 +136,17 @@ class _PreferencesPageState extends State<PreferencesPage> {
                     places: _places,
                     service: widget.placeSearch,
                     onChanged: (places) => setState(() => _places = places),
+                  ),
+                  const SizedBox(height: 28),
+                  const _SectionTitle('Ta voiture ?'),
+                  const _Hint(
+                    'Si tu veux : tu verras le prix de ton plein, et ce que '
+                    'coûte l\'aller-retour.',
+                  ),
+                  const SizedBox(height: 14),
+                  CarFields(
+                    car: _car,
+                    onChanged: (car) => setState(() => _car = car),
                   ),
                   const SizedBox(height: 28),
                   const _SectionTitle('Des stations favorites ?'),
