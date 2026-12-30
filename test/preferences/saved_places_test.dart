@@ -84,8 +84,8 @@ void main() {
 
     expect(store.saved!.places[SavedPlace.home]!.name, _home.name);
     expect(store.saved!.places[SavedPlace.work]!.name, _work.name);
-    expect(find.text('Maison'), findsOneWidget);
-    expect(find.text('Travail'), findsOneWidget);
+    expect(find.byTooltip('Maison'), findsOneWidget);
+    expect(find.byTooltip('Travail'), findsOneWidget);
   });
 
   testWidgets('cherche autour de la maison, du travail, puis de moi', (
@@ -102,16 +102,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(fake.lastCoordinates!.latitude, 47.2184);
 
-    await tester.tap(find.text('Maison'));
+    await tester.tap(find.byTooltip('Maison'));
     await tester.pumpAndSettle();
     expect(fake.lastCoordinates!.latitude, _home.latitude);
-    expect(find.text('Maison · 10 km'), findsOneWidget);
+    expect(find.text('Maison'), findsOneWidget);
 
-    await tester.tap(find.text('Travail'));
+    await tester.tap(find.byTooltip('Travail'));
     await tester.pumpAndSettle();
     expect(fake.lastCoordinates!.latitude, _work.latitude);
 
-    await tester.tap(find.text('Autour de moi'));
+    await tester.tap(find.byTooltip('Travail'));
     await tester.pumpAndSettle();
     expect(fake.lastCoordinates!.latitude, 47.2184);
   });
@@ -122,8 +122,8 @@ void main() {
     await pumpGasStationListPage(tester, service());
     await tester.pumpAndSettle();
 
-    expect(find.text('Maison'), findsNothing);
-    expect(find.text('Autour de moi'), findsNothing);
+    expect(find.byTooltip('Maison'), findsNothing);
+    expect(find.byTooltip('Travail'), findsNothing);
   });
 
   testWidgets('effacer l\'adresse affichée ramène à ma position', (
@@ -135,7 +135,7 @@ void main() {
     );
     await pumpGasStationListPage(tester, fake, preferencesStore: store);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Maison'));
+    await tester.tap(find.byTooltip('Maison'));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Mes réglages'));
     await tester.pumpAndSettle();
@@ -153,7 +153,7 @@ void main() {
 
     expect(store.saved!.places, isEmpty);
     expect(fake.lastCoordinates!.latitude, 47.2184);
-    expect(find.text('Autour de moi · 10 km'), findsOneWidget);
+    expect(find.text('Autour de moi'), findsOneWidget);
   });
 
   testWidgets('position introuvable : la maison reste proposée', (
@@ -173,7 +173,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(fake.lastCoordinates!.latitude, _home.latitude);
-    expect(find.text('Maison · 10 km'), findsOneWidget);
+    expect(find.text('Maison'), findsOneWidget);
   });
 
   test('garde les adresses sur l\'appareil', () async {

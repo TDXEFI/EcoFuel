@@ -7,7 +7,6 @@ import 'package:ecofuel/gas_station_list/widget/brand_menu_button.dart';
 import 'package:ecofuel/gas_station_list/widget/map/map_chip.dart';
 import 'package:ecofuel/gas_station_list/widget/map/map_location_pill.dart';
 import 'package:ecofuel/gas_station_list/widget/price_menu_button.dart';
-import 'package:ecofuel/gas_station_list/widget/search_radius_button.dart';
 import 'package:flutter/material.dart';
 
 /// En-tête de la vue carte, aux valeurs de l'artboard « Carte · cartes
@@ -80,20 +79,14 @@ class GasStationMapHeader extends StatelessWidget {
             children: [
               Expanded(
                 child: MapLocationPill(
-                  radius: selectedRadius,
                   placeName: placeName,
                   onTap: onPlaceTap,
                   onCleared: onPlaceCleared,
                 ),
               ),
-              SearchRadiusButton(
-                selectedRadius: selectedRadius,
-                onRadiusChanged: onRadiusChanged,
-                isFloating: true,
-              ),
+              ?placeShortcuts,
             ],
           ),
-          ?placeShortcuts,
           // Défile plutôt que de passer à la ligne quand le texte est agrandi :
           // une seconde rangée de pastilles mangerait la carte. Sans découpe,
           // pour ne pas rogner les ombres.
@@ -103,7 +96,23 @@ class GasStationMapHeader extends StatelessWidget {
             child: Row(
               spacing: _chipGap,
               children: [
-                _FuelChip(selected: selectedFuel, onSelected: onFuelChanged),
+                _MenuChip<FuelType>(
+                  selected: selectedFuel,
+                  values: FuelType.values,
+                  labelOf: (fuel) => fuel.label,
+                  title: 'Carburant',
+                  tooltip: 'Changer de carburant',
+                  isStrong: true,
+                  onSelected: onFuelChanged,
+                ),
+                _MenuChip<SearchRadius>(
+                  selected: selectedRadius,
+                  values: SearchRadius.values,
+                  labelOf: (radius) => radius.label,
+                  title: 'Rayon de recherche',
+                  tooltip: 'Changer le rayon',
+                  onSelected: onRadiusChanged,
+                ),
                 if (priceFilter case final PriceFilterChoice choice)
                   PriceMenuButton(
                     choice: choice,
@@ -151,33 +160,47 @@ class GasStationMapHeader extends StatelessWidget {
   }
 }
 
-class _FuelChip extends StatelessWidget {
-  const _FuelChip({required this.selected, required this.onSelected});
+/// Pastille montrant le choix en cours, qui déroule les autres au toucher.
+class _MenuChip<T> extends StatelessWidget {
+  const _MenuChip({
+    required this.selected,
+    required this.values,
+    required this.labelOf,
+    required this.title,
+    required this.tooltip,
+    required this.onSelected,
+    this.isStrong = false,
+  });
 
-  final FuelType selected;
-  final ValueChanged<FuelType> onSelected;
+  final T selected;
+  final List<T> values;
+  final String Function(T) labelOf;
+  final String title;
+  final String tooltip;
+  final ValueChanged<T> onSelected;
+  final bool isStrong;
 
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      label: 'Carburant : ${selected.label}',
-      child: PopupMenuButton<FuelType>(
+      label: '$title : ${labelOf(selected)}',
+      child: PopupMenuButton<T>(
         initialValue: selected,
         onSelected: onSelected,
-        tooltip: 'Changer de carburant',
+        tooltip: tooltip,
         position: PopupMenuPosition.under,
         padding: EdgeInsets.zero,
         itemBuilder: (context) => [
-          for (final fuel in FuelType.values)
-            PopupMenuItem<FuelType>(value: fuel, child: Text(fuel.label)),
+          for (final value in values)
+            PopupMenuItem<T>(value: value, child: Text(labelOf(value))),
         ],
         child: MapChip(
-          isSelected: true,
+          isSelected: isStrong,
           child: Row(
             mainAxisSize: MainAxisSize.min,
             spacing: 2,
             children: [
-              Text(selected.label),
+              Text(labelOf(selected)),
               const Icon(Icons.expand_more, size: 16),
             ],
           ),

@@ -187,7 +187,7 @@ void main() {
       ];
       service.error = null;
 
-      await tester.tap(find.widgetWithText(ElevatedButton, 'Réessayer'));
+      await tester.tap(find.widgetWithText(FilledButton, 'Réessayer'));
       await tester.pumpAndSettle();
 
       expect(find.byType(GasStationCard), findsOneWidget);

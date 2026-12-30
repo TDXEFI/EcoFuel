@@ -1,5 +1,3 @@
-import 'package:ecofuel/gas_station_list/enum/search_radius.dart';
-import 'package:ecofuel/gas_station_list/widget/search_radius_button.dart';
 import 'package:ecofuel/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 
@@ -9,16 +7,21 @@ import 'package:flutter/material.dart';
 class MapLocationPill extends StatelessWidget {
   const MapLocationPill({
     super.key,
-    required this.radius,
     required this.onTap,
     this.placeName,
     this.onCleared,
   });
 
   static const double _radius = 16;
+
+  static const BoxShadow floatingShadow = BoxShadow(
+    color: Color.fromRGBO(14, 18, 17, .3),
+    offset: Offset(0, 6),
+    blurRadius: 18,
+    spreadRadius: -8,
+  );
   static const double _dotSize = 7;
 
-  final SearchRadius radius;
   final String? placeName;
   final VoidCallback onTap;
   final VoidCallback? onCleared;
@@ -31,7 +34,7 @@ class MapLocationPill extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: borderRadius,
-        boxShadow: const [SearchRadiusButton.floatingShadow],
+        boxShadow: const [floatingShadow],
       ),
       child: Material(
         color: context.colors.surface,
@@ -62,9 +65,7 @@ class MapLocationPill extends StatelessWidget {
                   Icon(Icons.place, size: 16, color: context.colors.primary),
                 Expanded(
                   child: Text(
-                    placeName == null
-                        ? 'Autour de moi · ${radius.label}'
-                        : '$placeName · ${radius.label}',
+                    placeName ?? 'Autour de moi',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(

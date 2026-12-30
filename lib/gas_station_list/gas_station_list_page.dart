@@ -402,7 +402,6 @@ class _GasStationListPageState extends State<GasStationListPage> {
                       : SavedPlaceBar(
                           places: savedPlaces,
                           selected: savedPlace,
-                          isAroundUser: _nearby.place == null,
                           onSelected: _showSavedPlace,
                         ),
                   onPlaceTap: _choosePlace,

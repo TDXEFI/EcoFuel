@@ -4,11 +4,12 @@ import 'package:ecofuel/gas_station_list/enum/fuel_type.dart';
 import 'package:ecofuel/gas_station_list/model/gas_station.dart';
 import 'package:ecofuel/gas_station_list/service/user_locator.dart';
 import 'package:ecofuel/gas_station_list/widget/map/calm_tile_updates.dart';
-import 'package:ecofuel/gas_station_list/widget/map/cluster_marker.dart';
-import 'package:ecofuel/gas_station_list/widget/map/gas_station_marker.dart';
 import 'package:ecofuel/gas_station_list/widget/map/map_station_selection.dart';
+import 'package:ecofuel/gas_station_list/widget/map/smooth_wheel_zoom.dart';
 import 'package:ecofuel/gas_station_list/widget/map/station_cluster.dart';
+import 'package:ecofuel/gas_station_list/widget/map/station_markers_layer.dart';
 import 'package:ecofuel/gas_station_list/widget/map/user_position_marker.dart';
+import 'package:ecofuel/theme/app_colors.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -56,6 +57,10 @@ class _GasStationMapLayersState extends State<GasStationMapLayers> {
   /// des tuiles.
   static const double _recenterWidth = 64;
 
+  /// Bornes du zoom : la France entière, et le trottoir de la station.
+  static const double _farthestZoom = 5;
+  static const double _closestZoom = 18;
+
   static const String _esriCanvas =
       'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas';
 
@@ -76,6 +81,35 @@ class _GasStationMapLayersState extends State<GasStationMapLayers> {
 
   Timer? _settling;
 
+  /// Refait le tri des tuiles une fois les nouvelles arrivées : sans cela, les
+  /// noms de lieux de l'ancien zoom restent affichés, en gros, par-dessus.
+  final ValueNotifier<int> _tilePass = ValueNotifier(0);
+  static const Duration _tileSortDelay = Duration(milliseconds: 150);
+  Timer? _tileSorting;
+  DateTime _tilesSortedAt = DateTime.now();
+
+  Widget _watchTile(BuildContext context, Widget child, TileImage tile) {
+    if (tile.loadFinishedAt?.isAfter(_tilesSortedAt) ?? false) {
+      _tileSorting ??= Timer(_tileSortDelay, () {
+        _tileSorting = null;
+        _tilesSortedAt = DateTime.now();
+        _tilePass.value++;
+      });
+    }
+
+    return child;
+  }
+
+  TileLayer _tileLayer(String name, TileUpdateTransformer updates) => TileLayer(
+    urlTemplate: '$_esriCanvas/$name/$_esriTile',
+    maxNativeZoom: 16,
+    panBuffer: 0,
+    tileDisplay: const TileDisplay.instantaneous(),
+    tileUpdateTransformer: updates,
+    tileBuilder: _watchTile,
+    userAgentPackageName: 'com.example.ecofuel',
+  );
+
   static const ValueListenable<UserCoordinates?> _unknownPosition =
       AlwaysStoppedAnimation(null);
 
@@ -92,6 +126,8 @@ class _GasStationMapLayersState extends State<GasStationMapLayers> {
   @override
   void dispose() {
     _settling?.cancel();
+    _tileSorting?.cancel();
+    _tilePass.dispose();
     _zoom.dispose();
 
     super.dispose();
@@ -106,7 +142,7 @@ class _GasStationMapLayersState extends State<GasStationMapLayers> {
             LatLng(station.latitude, station.longitude),
         ]),
         padding: const EdgeInsets.all(80),
-        maxZoom: 17,
+        maxZoom: _closestZoom,
       ),
     );
   }
@@ -117,12 +153,22 @@ class _GasStationMapLayersState extends State<GasStationMapLayers> {
         ? 'Dark_Gray'
         : 'Light_Gray';
 
-    return FlutterMap(
+    final Widget map = FlutterMap(
       mapController: widget.mapController,
       options: MapOptions(
         initialCenter: widget.userPosition,
         initialZoom: widget.initialZoom,
         initialCameraFit: widget.initialCameraFit,
+        minZoom: _farthestZoom,
+        maxZoom: _closestZoom,
+        // Sans rotation : deux doigts jamais parallèles faisaient tourner la
+        // carte à chaque zoom. La molette passe par [SmoothWheelZoom].
+        interactionOptions: const InteractionOptions(
+          flags:
+              InteractiveFlag.all &
+              ~InteractiveFlag.rotate &
+              ~InteractiveFlag.scrollWheelZoom,
+        ),
         // Première carte : rien à attendre.
         onMapReady: () => WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) {
@@ -143,21 +189,15 @@ class _GasStationMapLayersState extends State<GasStationMapLayers> {
         // noms de lieux viennent d'une seconde couche, posée par-dessus. Esri
         // ne dessine pas au-delà du zoom 16 : la carte agrandit alors les
         // dernières tuiles.
-        TileLayer(
-          urlTemplate: '$_esriCanvas/World_${canvas}_Base/$_esriTile',
-          maxNativeZoom: 16,
-          panBuffer: 0,
-          tileDisplay: const TileDisplay.instantaneous(),
-          tileUpdateTransformer: _baseUpdates,
-          userAgentPackageName: 'com.example.ecofuel',
+        ValueListenableBuilder<int>(
+          valueListenable: _tilePass,
+          builder: (context, _, _) =>
+              _tileLayer('World_${canvas}_Base', _baseUpdates),
         ),
-        TileLayer(
-          urlTemplate: '$_esriCanvas/World_${canvas}_Reference/$_esriTile',
-          maxNativeZoom: 16,
-          panBuffer: 0,
-          tileDisplay: const TileDisplay.instantaneous(),
-          tileUpdateTransformer: _labelUpdates,
-          userAgentPackageName: 'com.example.ecofuel',
+        ValueListenableBuilder<int>(
+          valueListenable: _tilePass,
+          builder: (context, _, _) =>
+              _tileLayer('World_${canvas}_Reference', _labelUpdates),
         ),
 
         // =============================
@@ -182,8 +222,14 @@ class _GasStationMapLayersState extends State<GasStationMapLayers> {
         // =============================
         ValueListenableBuilder<double>(
           valueListenable: _zoom,
-          builder: (context, zoom, _) =>
-              MarkerLayer(markers: _buildMarkers(context, zoom)),
+          builder: (context, zoom, _) => StationMarkersLayer(
+            clusters: StationClusterer.cluster(
+              widget.markerEntries,
+              zoom: zoom,
+            ),
+            fuel: widget.fuel,
+            onTap: _onMarkerTap,
+          ),
         ),
 
         // La licence des tuiles exige que le crédit reste visible : il suit
@@ -195,42 +241,40 @@ class _GasStationMapLayersState extends State<GasStationMapLayers> {
             padding: insets + const EdgeInsets.only(right: _recenterWidth),
             child: child,
           ),
-          child: RichAttributionWidget(
-            attributions: const [
-              TextSourceAttribution('Esri, HERE, Garmin'),
-              TextSourceAttribution('OpenStreetMap contributors'),
-            ],
-          ),
+          child: const _MapCredit(),
         ),
       ],
     );
-  }
 
-  List<Marker> _buildMarkers(BuildContext context, double zoom) {
-    final List<StationCluster> clusters = StationClusterer.cluster(
-      widget.markerEntries,
-      zoom: zoom,
+    return SmoothWheelZoom(
+      controller: widget.mapController,
+      minZoom: _farthestZoom,
+      maxZoom: _closestZoom,
+      child: map,
     );
-    final Brightness brightness = Theme.of(context).brightness;
-
-    return [
-      // Dessinés dans l'ordre reçu, les meilleurs prix en dernier donc
-      // au-dessus des autres.
-      for (final cluster in clusters.reversed)
-        cluster.isSingle
-            ? buildGasStationMarker(
-                context: context,
-                station: cluster.best.station,
-                fuel: widget.fuel,
-                markerColor: cluster.best.color,
-                onTap: () => widget.onStationTap(cluster.best.station),
-              )
-            : buildClusterMarker(
-                cluster: cluster,
-                fuel: widget.fuel,
-                brightness: brightness,
-                onTap: () => _zoomInto(cluster),
-              ),
-    ];
   }
+
+  void _onMarkerTap(StationCluster cluster) {
+    // Au plus près, un groupe ne se sépare plus : ses stations se touchent.
+    if (cluster.isSingle || widget.mapController.camera.zoom >= _closestZoom) {
+      widget.onStationTap(cluster.best.station);
+    } else {
+      _zoomInto(cluster);
+    }
+  }
+}
+
+class _MapCredit extends StatelessWidget {
+  const _MapCredit();
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: Alignment.bottomRight,
+    child: IgnorePointer(
+      child: Text(
+        'Esri, HERE, Garmin, © OpenStreetMap',
+        style: TextStyle(fontSize: 9, color: context.colors.onSurfaceMuted),
+      ),
+    ),
+  );
 }

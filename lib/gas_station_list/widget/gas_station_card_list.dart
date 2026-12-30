@@ -1,6 +1,7 @@
 import 'package:ecofuel/gas_station_list/enum/fuel_type.dart';
 import 'package:ecofuel/gas_station_list/model/gas_station.dart';
 import 'package:ecofuel/gas_station_list/model/gas_station_group.dart';
+import 'package:ecofuel/gas_station_list/model/tank_saving.dart';
 import 'package:ecofuel/gas_station_list/widget/gas_station_card.dart';
 import 'package:ecofuel/gas_station_list/widget/gas_station_list_attribution.dart';
 import 'package:flutter/material.dart';
@@ -118,6 +119,11 @@ class GasStationCardList extends StatelessWidget {
           isFavorite: favoriteIds.contains(station.id),
           onFavoriteTap: _favoriteTapFor(station),
           secondFuel: secondFuel,
+          savingInEuros: TankSaving.inEuros(
+            cheapest: station,
+            stations: groups.map((group) => group.representative),
+            fuel: fuel,
+          ),
         );
       }
 

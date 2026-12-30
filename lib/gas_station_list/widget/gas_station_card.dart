@@ -2,6 +2,7 @@ import 'package:ecofuel/favorites/widget/favorite_star_button.dart';
 import 'package:ecofuel/gas_station_list/enum/fuel_type.dart';
 import 'package:ecofuel/gas_station_list/formatter/address_formatter.dart';
 import 'package:ecofuel/gas_station_list/model/gas_station.dart';
+import 'package:ecofuel/gas_station_list/model/tank_saving.dart';
 import 'package:ecofuel/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -18,6 +19,7 @@ class GasStationCard extends StatelessWidget {
     this.isFavorite = false,
     this.onFavoriteTap,
     this.secondFuel,
+    this.savingInEuros,
   });
 
   factory GasStationCard.standard(
@@ -53,6 +55,7 @@ class GasStationCard extends StatelessWidget {
     bool isFavorite = false,
     VoidCallback? onFavoriteTap,
     FuelType? secondFuel,
+    int? savingInEuros,
   }) => GasStationCard._(
     key: key,
     station: station,
@@ -64,6 +67,7 @@ class GasStationCard extends StatelessWidget {
     isFavorite: isFavorite,
     onFavoriteTap: onFavoriteTap,
     secondFuel: secondFuel,
+    savingInEuros: savingInEuros,
   );
 
   /// Ce que la carte affichera en titre. Exposé pour que la liste puisse
@@ -83,6 +87,9 @@ class GasStationCard extends StatelessWidget {
 
   /// Second carburant de l'utilisateur, dont le prix suit en petit.
   final FuelType? secondFuel;
+
+  /// Gain sur un plein face à la plus chère ; `null` s'il ne vaut pas la peine.
+  final int? savingInEuros;
 
   final bool isHighlighted;
   final VoidCallback? onTap;
@@ -126,6 +133,12 @@ class GasStationCard extends StatelessWidget {
 
     return parts.join(' · ');
   }
+
+  String get _highlight => [
+    'Le moins cher',
+    if (savingInEuros case final int euros)
+      'jusqu\'à $euros € de moins sur ${TankSaving.tankInLitres} L',
+  ].join(' · ');
 
   /// Rien si la station ne vend pas ce second carburant.
   String? get _secondPrice {
@@ -188,99 +201,106 @@ class GasStationCard extends StatelessWidget {
             onTap: onTap,
             child: Padding(
               padding: const EdgeInsets.all(_padding),
-              child: Row(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      spacing: 4,
-                      children: [
-                        Text(
-                          _title,
-                          style: TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w700,
-                            color: foreground,
-                          ),
-                        ),
-                        Text(
-                          _subtitle,
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: isHighlighted
-                                ? context.colors.onPrimary.withValues(
-                                    alpha: .85,
-                                  )
-                                : context.colors.onSurfaceMuted,
-                          ),
-                        ),
-                        if (price != null && station.hasOldPrice(fuel))
-                          Text(
-                            'Prix ancien, à vérifier',
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                              color: isHighlighted
-                                  ? context.colors.onPrimary
-                                  : context.colors.warning,
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 14),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    mainAxisSize: MainAxisSize.min,
+                  if (isHighlighted) _Tag(_highlight),
+                  Row(
                     children: [
-                      if (onFavoriteTap != null)
-                        // Recalée sur le bord du prix : la cible dépasse
-                        // l'étoile dessinée.
-                        Transform.translate(
-                          offset: const Offset(10, -6),
-                          child: FavoriteStarButton(
-                            isFavorite: isFavorite,
-                            onPrimary: isHighlighted,
-                            onPressed: onFavoriteTap!,
-                          ),
-                        ),
-                      Text.rich(
-                        TextSpan(
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          spacing: 4,
                           children: [
-                            TextSpan(
-                              text: price != null
-                                  ? _priceFormat.format(price)
-                                  : '—',
-                              style: const TextStyle(
-                                fontSize: 26,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 26 * -0.03,
-                              ),
-                            ),
-                            const TextSpan(
-                              text: ' €/L',
+                            Text(
+                              _title,
                               style: TextStyle(
-                                fontWeight: FontWeight.w500,
-                                fontSize: 13,
+                                fontSize: 17,
+                                fontWeight: FontWeight.w700,
+                                color: foreground,
                               ),
                             ),
+                            Text(
+                              _subtitle,
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: isHighlighted
+                                    ? context.colors.onPrimary.withValues(
+                                        alpha: .85,
+                                      )
+                                    : context.colors.onSurfaceMuted,
+                              ),
+                            ),
+                            if (price != null && station.hasOldPrice(fuel))
+                              Text(
+                                'Prix ancien, à vérifier',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                  color: isHighlighted
+                                      ? context.colors.onPrimary
+                                      : context.colors.warning,
+                                ),
+                              ),
                           ],
                         ),
-                        maxLines: 1,
-                        style: TextStyle(color: foreground),
                       ),
-                      if (secondPrice != null)
-                        Text(
-                          secondPrice,
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: isHighlighted
-                                ? context.colors.onPrimary
-                                : context.colors.onSurfaceSubtle,
+                      const SizedBox(width: 14),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (onFavoriteTap != null)
+                            // Recalée sur le bord du prix : la cible dépasse
+                            // l'étoile dessinée.
+                            Transform.translate(
+                              offset: const Offset(10, -6),
+                              child: FavoriteStarButton(
+                                isFavorite: isFavorite,
+                                onPrimary: isHighlighted,
+                                onPressed: onFavoriteTap!,
+                              ),
+                            ),
+                          Text.rich(
+                            TextSpan(
+                              children: [
+                                TextSpan(
+                                  text: price != null
+                                      ? _priceFormat.format(price)
+                                      : '—',
+                                  style: const TextStyle(
+                                    fontSize: 26,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: 26 * -0.03,
+                                  ),
+                                ),
+                                const TextSpan(
+                                  text: ' €/L',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w500,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            maxLines: 1,
+                            style: TextStyle(color: foreground),
                           ),
-                        ),
+                          if (secondPrice != null)
+                            Text(
+                              secondPrice,
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: isHighlighted
+                                    ? context.colors.onPrimary
+                                    : context.colors.onSurfaceSubtle,
+                              ),
+                            ),
+                        ],
+                      ),
                     ],
                   ),
                 ],
@@ -291,4 +311,23 @@ class GasStationCard extends StatelessWidget {
       ),
     );
   }
+}
+
+class _Tag extends StatelessWidget {
+  const _Tag(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 2),
+    child: Text(
+      text,
+      style: TextStyle(
+        fontSize: 13,
+        fontWeight: FontWeight.w700,
+        color: context.colors.onPrimary,
+      ),
+    ),
+  );
 }

@@ -72,7 +72,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Bienvenue sur EcoFuel'), findsNothing);
-    expect(find.text('Autour de moi · 30 km'), findsOneWidget);
+    expect(find.text('30 km'), findsWidgets);
   });
 
   testWidgets('signale la rupture du second carburant', (tester) async {

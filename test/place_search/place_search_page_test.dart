@@ -26,7 +26,7 @@ void main() {
 
     expect(service.lastCoordinates!.latitude, 47.2184);
 
-    await tester.tap(find.text('Autour de moi · 10 km'));
+    await tester.tap(find.text('Autour de moi'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'lyon');
     await tester.pumpAndSettle(const Duration(milliseconds: 400));
@@ -40,13 +40,13 @@ void main() {
     expect(service.lastCoordinates!.latitude, 45.758);
     expect(service.lastCoordinates!.longitude, 4.835);
     expect(service.lastRadius, SearchRadius.twentyKm);
-    expect(find.text('Lyon · 20 km'), findsOneWidget);
+    expect(find.text('Lyon'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Revenir à ma position'));
     await tester.pumpAndSettle();
 
     expect(service.lastCoordinates!.latitude, 47.2184);
-    expect(find.text('Autour de moi · 20 km'), findsOneWidget);
+    expect(find.text('20 km'), findsWidgets);
   });
 }
 

@@ -60,7 +60,7 @@ class MessageState extends StatelessWidget {
             style: const TextStyle(fontSize: 16),
           ),
           const SizedBox(height: 20),
-          ElevatedButton.icon(
+          FilledButton.icon(
             onPressed: onRetry,
             icon: Icon(retryIcon),
             label: Text(retryLabel),

@@ -18,6 +18,21 @@ abstract final class AppTheme {
       ),
       scaffoldBackgroundColor: colors.background,
       fontFamily: GoogleFonts.archivo().fontFamily,
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: colors.primary,
+          foregroundColor: colors.onPrimary,
+          minimumSize: const Size(0, 48),
+          padding: const EdgeInsets.symmetric(horizontal: 22),
+        ),
+      ),
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        backgroundColor: colors.surface,
+        foregroundColor: colors.onSurface,
+        elevation: 3,
+        highlightElevation: 3,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      ),
       extensions: [colors],
     );
   }
