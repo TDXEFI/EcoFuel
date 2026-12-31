@@ -1,4 +1,6 @@
 import 'package:ecofuel/favorites/model/favorite_stations.dart';
+import 'package:ecofuel/favorites/model/price_alerts.dart';
+import 'package:ecofuel/favorites/model/price_change.dart';
 import 'package:ecofuel/favorites/widget/favorites_header.dart';
 import 'package:ecofuel/gas_station_detail/gas_station_detail_page.dart';
 import 'package:ecofuel/gas_station_list/enum/fuel_type.dart';
@@ -27,6 +29,8 @@ class FavoritesPage extends StatefulWidget {
     this.locate,
     this.secondFuelOf,
     this.car = const Car(),
+    this.alerts,
+    this.alertFuels = const {},
   });
 
   final FavoriteStations favorites;
@@ -50,6 +54,12 @@ class FavoritesPage extends StatefulWidget {
 
   final Car car;
 
+  /// Compare les prix avec les derniers vus ; sans lui, rien n'est signalé.
+  final PriceAlerts? alerts;
+
+  /// Carburants suivis d'une ouverture à l'autre, ceux des réglages.
+  final Set<FuelType> alertFuels;
+
   static Future<void> open(
     BuildContext context, {
     required FavoriteStations favorites,
@@ -61,6 +71,8 @@ class FavoritesPage extends StatefulWidget {
     Future<UserCoordinates> Function()? locate,
     FuelType? Function(FuelType fuel)? secondFuelOf,
     Car car = const Car(),
+    PriceAlerts? alerts,
+    Set<FuelType> alertFuels = const {},
   }) {
     return Navigator.of(context).push<void>(
       MaterialPageRoute(
@@ -74,6 +86,8 @@ class FavoritesPage extends StatefulWidget {
           locate: locate,
           secondFuelOf: secondFuelOf,
           car: car,
+          alerts: alerts,
+          alertFuels: alertFuels,
         ),
       ),
     );
@@ -124,6 +138,8 @@ class _FavoritesPageState extends State<FavoritesPage> {
               from: widget.userCoordinates,
             );
 
+      await _compare(stations);
+
       if (mounted) {
         setState(() => _stations = stations);
       }
@@ -140,6 +156,27 @@ class _FavoritesPageState extends State<FavoritesPage> {
       }
     }
   }
+
+  /// Les prix viennent d'arriver : c'est avec eux que la personne compare, et
+  /// les voir ici vaut lecture.
+  Future<void> _compare(List<GasStation> stations) async {
+    await widget.alerts?.observe(
+      stations,
+      fuels: widget.alertFuels,
+      favoriteIds: widget.favorites.ids,
+    );
+    await widget.alerts?.markRead();
+  }
+
+  /// Un retour au premier plan peut trouver un prix plus récent que celui de la
+  /// carte : son écart ne correspondrait plus au prix affiché.
+  List<PriceChange> _changesOf(GasStation station) => [
+    for (final fuel in {_fuel, ?widget.secondFuelOf?.call(_fuel)})
+      if (widget.alerts?.changeFor(station.id, fuel)
+          case final PriceChange change
+          when change.price == station.priceFor(fuel))
+        change,
+  ];
 
   /// Les favoris encore étoilés, triés au prix du carburant choisi. Une
   /// station qui ne le vend pas passe en dernier.
@@ -217,7 +254,14 @@ class _FavoritesPageState extends State<FavoritesPage> {
             key: ValueKey(station.id),
             onTap: () => _openDetail(station),
             isFavorite: true,
+            priceChanges: _changesOf(station),
             onFavoriteTap: () => widget.favorites.toggle(station.id),
+          ),
+        if (widget.alerts != null)
+          const _FavoritesHint(
+            'Prix comparés à ceux de ta dernière visite. Vérifié à '
+            'l\'ouverture : aucune notification quand l\'appli est fermée.',
+            icon: Icons.trending_down_rounded,
           ),
         const _FavoritesHint(
           'Touche l\'étoile d\'une station dans la liste pour l\'ajouter ici.',
@@ -228,9 +272,10 @@ class _FavoritesPageState extends State<FavoritesPage> {
 }
 
 class _FavoritesHint extends StatelessWidget {
-  const _FavoritesHint(this.text);
+  const _FavoritesHint(this.text, {this.icon = Icons.star_border_rounded});
 
   final String text;
+  final IconData icon;
 
   @override
   Widget build(BuildContext context) {
@@ -244,11 +289,7 @@ class _FavoritesHint extends StatelessWidget {
       child: Row(
         spacing: 10,
         children: [
-          Icon(
-            Icons.star_border_rounded,
-            size: 20,
-            color: context.colors.onSurfaceSubtle,
-          ),
+          Icon(icon, size: 20, color: context.colors.onSurfaceSubtle),
           Expanded(
             child: Text(
               text,

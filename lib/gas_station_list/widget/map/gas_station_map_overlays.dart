@@ -1,3 +1,4 @@
+import 'package:ecofuel/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 
 /// Commandes posées sur la carte : les favoris et les réglages en bas à gauche, le recentrage
@@ -10,6 +11,7 @@ class GasStationMapOverlays extends StatelessWidget {
     super.key,
     required this.onRecenter,
     this.onFavoritesTap,
+    this.favoriteDropCount = 0,
     this.onPreferencesTap,
     this.onTripTap,
   });
@@ -18,6 +20,15 @@ class GasStationMapOverlays extends StatelessWidget {
 
   /// Ouvre l'écran des favoris ; sans lui, pas de bouton.
   final VoidCallback? onFavoritesTap;
+
+  /// Favoris en baisse pas encore regardés, en pastille sur l'étoile.
+  final int favoriteDropCount;
+
+  String get _favoritesTooltip => switch (favoriteDropCount) {
+    0 => 'Mes favoris',
+    1 => 'Mes favoris, 1 en baisse',
+    final int count => 'Mes favoris, $count en baisse',
+  };
 
   /// Ouvre les réglages ; sans lui, pas de bouton.
   final VoidCallback? onPreferencesTap;
@@ -36,11 +47,17 @@ class GasStationMapOverlays extends StatelessWidget {
           Positioned(
             left: 16,
             bottom: 0,
-            child: FloatingActionButton.small(
-              heroTag: 'mapFavoritesButton',
-              tooltip: 'Mes favoris',
-              onPressed: onFavoritesTap,
-              child: const Icon(Icons.star_rounded),
+            child: Badge.count(
+              count: favoriteDropCount,
+              isLabelVisible: favoriteDropCount > 0,
+              backgroundColor: context.colors.success,
+              textColor: context.colors.surface,
+              child: FloatingActionButton.small(
+                heroTag: 'mapFavoritesButton',
+                tooltip: _favoritesTooltip,
+                onPressed: onFavoritesTap,
+                child: const Icon(Icons.star_rounded),
+              ),
             ),
           ),
 

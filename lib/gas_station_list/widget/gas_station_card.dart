@@ -1,4 +1,6 @@
+import 'package:ecofuel/favorites/model/price_change.dart';
 import 'package:ecofuel/favorites/widget/favorite_star_button.dart';
+import 'package:ecofuel/favorites/widget/price_change_note.dart';
 import 'package:ecofuel/gas_station_list/enum/fuel_type.dart';
 import 'package:ecofuel/gas_station_list/formatter/address_formatter.dart';
 import 'package:ecofuel/gas_station_list/model/gas_station.dart';
@@ -21,6 +23,7 @@ class GasStationCard extends StatelessWidget {
     this.secondFuel,
     this.savingInEuros,
     this.tankInLitres = Car.averageTankInLitres,
+    this.priceChanges = const [],
   });
 
   factory GasStationCard.standard(
@@ -33,6 +36,7 @@ class GasStationCard extends StatelessWidget {
     bool isFavorite = false,
     VoidCallback? onFavoriteTap,
     FuelType? secondFuel,
+    List<PriceChange> priceChanges = const [],
   }) => GasStationCard._(
     key: key,
     station: station,
@@ -44,6 +48,7 @@ class GasStationCard extends StatelessWidget {
     isFavorite: isFavorite,
     onFavoriteTap: onFavoriteTap,
     secondFuel: secondFuel,
+    priceChanges: priceChanges,
   );
 
   factory GasStationCard.highlighted(
@@ -111,6 +116,9 @@ class GasStationCard extends StatelessWidget {
 
   /// Bascule la station dans les favoris ; sans lui, pas d'étoile.
   final VoidCallback? onFavoriteTap;
+
+  /// Prix qui ont bougé depuis la dernière fois, pour une station favorite.
+  final List<PriceChange> priceChanges;
 
   /// L'enseigne fait un bien meilleur titre que l'adresse. À défaut, l'adresse
   /// est remise en forme : celle de l'API arrive en casse irrégulière.
@@ -249,6 +257,11 @@ class GasStationCard extends StatelessWidget {
                                       ? context.colors.onPrimary
                                       : context.colors.warning,
                                 ),
+                              ),
+                            for (final change in priceChanges)
+                              PriceChangeNote(
+                                change,
+                                showFuel: change.fuel != fuel,
                               ),
                           ],
                         ),

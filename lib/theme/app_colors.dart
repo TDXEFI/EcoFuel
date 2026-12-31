@@ -25,6 +25,7 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.shadow,
     required this.favorite,
     required this.warning,
+    required this.success,
   });
 
   static const AppColors light = AppColors(
@@ -44,6 +45,7 @@ class AppColors extends ThemeExtension<AppColors> {
     shadow: Color.fromRGBO(14, 18, 17, 1),
     favorite: Color.fromRGBO(199, 119, 0, 1),
     warning: Color.fromRGBO(168, 84, 0, 1),
+    success: Color.fromRGBO(21, 115, 71, 1),
   );
 
   /// Les surfaces s'éclaircissent à mesure qu'elles montent, comme sur
@@ -66,6 +68,7 @@ class AppColors extends ThemeExtension<AppColors> {
     shadow: Color.fromRGBO(0, 0, 0, 1),
     favorite: Color.fromRGBO(255, 183, 77, 1),
     warning: Color.fromRGBO(255, 167, 64, 1),
+    success: Color.fromRGBO(105, 219, 150, 1),
   );
 
   final Color primary;
@@ -110,6 +113,9 @@ class AppColors extends ThemeExtension<AppColors> {
   /// Texte signalant un prix à vérifier.
   final Color warning;
 
+  /// Texte annonçant une baisse de prix.
+  final Color success;
+
   @override
   AppColors copyWith({
     Color? primary,
@@ -128,6 +134,7 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? shadow,
     Color? favorite,
     Color? warning,
+    Color? success,
   }) {
     return AppColors(
       primary: primary ?? this.primary,
@@ -146,6 +153,7 @@ class AppColors extends ThemeExtension<AppColors> {
       shadow: shadow ?? this.shadow,
       favorite: favorite ?? this.favorite,
       warning: warning ?? this.warning,
+      success: success ?? this.success,
     );
   }
 
@@ -175,6 +183,7 @@ class AppColors extends ThemeExtension<AppColors> {
       shadow: mix(shadow, other.shadow),
       favorite: mix(favorite, other.favorite),
       warning: mix(warning, other.warning),
+      success: mix(success, other.success),
     );
   }
 }

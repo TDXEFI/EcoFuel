@@ -10,10 +10,17 @@ import 'package:flutter/widgets.dart';
 /// au premier plan, un rafraîchissement part aussitôt, les données ayant pu
 /// vieillir entre-temps.
 class LifecycleRefresher with WidgetsBindingObserver {
-  LifecycleRefresher({required this.interval, required this.onRefresh});
+  LifecycleRefresher({
+    required this.interval,
+    required this.onRefresh,
+    this.onResume,
+  });
 
   final Duration interval;
   final VoidCallback onRefresh;
+
+  /// Au retour au premier plan seulement, en plus de [onRefresh].
+  final VoidCallback? onResume;
 
   Timer? _timer;
 
@@ -35,6 +42,7 @@ class LifecycleRefresher with WidgetsBindingObserver {
       _startTimer();
 
       onRefresh();
+      onResume?.call();
 
       return;
     }

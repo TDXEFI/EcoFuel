@@ -56,6 +56,7 @@ void main() {
     await pump(tester, launcher);
 
     await tester.ensureVisible(find.text('J\'ai fait le plein'));
+    await tester.pump();
     await tester.tap(find.text('J\'ai fait le plein'));
 
     expect(launcher.opened, [station]);

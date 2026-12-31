@@ -1,6 +1,12 @@
+import 'dart:async';
+
 import 'package:ecofuel/favorites/favorites_page.dart';
 import 'package:ecofuel/favorites/model/favorite_stations.dart';
+import 'package:ecofuel/favorites/model/price_alerts.dart';
+import 'package:ecofuel/favorites/model/price_change.dart';
 import 'package:ecofuel/favorites/service/favorite_stations_store.dart';
+import 'package:ecofuel/favorites/service/seen_prices_store.dart';
+import 'package:ecofuel/favorites/widget/price_drop_banner.dart';
 import 'package:ecofuel/gas_station_detail/gas_station_detail_page.dart';
 import 'package:ecofuel/gas_station_list/enum/fuel_type.dart';
 import 'package:ecofuel/gas_station_list/enum/gas_station_sort_criterion.dart';
@@ -31,6 +37,7 @@ import 'package:ecofuel/preferences/model/saved_preferences.dart';
 import 'package:ecofuel/preferences/model/user_preferences.dart';
 import 'package:ecofuel/preferences/preferences_page.dart';
 import 'package:ecofuel/preferences/service/user_preferences_store.dart';
+import 'package:ecofuel/price_history/service/price_history_service.dart';
 import 'package:ecofuel/trip/trip_page.dart';
 import 'package:flutter/material.dart';
 
@@ -41,6 +48,8 @@ class GasStationListPage extends StatefulWidget {
     this.placeSearch = const PlaceSearchService(),
     this.favoritesStore,
     this.preferencesStore,
+    this.seenPricesStore = const DeviceSeenPricesStore(),
+    this.priceHistory = const PriceHistoryService(),
   });
 
   final GasStationService service;
@@ -51,6 +60,11 @@ class GasStationListPage extends StatefulWidget {
 
   /// Où garder les réglages ; sans lui, les préférences de l'appareil.
   final UserPreferencesStore? preferencesStore;
+
+  /// Où garder les derniers prix vus dans les favoris.
+  final SeenPricesStore seenPricesStore;
+
+  final PriceHistoryService priceHistory;
 
   @override
   State<GasStationListPage> createState() => _GasStationListPageState();
@@ -81,6 +95,13 @@ class _GasStationListPageState extends State<GasStationListPage> {
     widget.preferencesStore ?? DeviceUserPreferencesStore(),
   );
 
+  late final PriceAlerts _alerts = PriceAlerts(widget.seenPricesStore);
+
+  late final Future<void> _favoritesLoaded = _favorites.load();
+
+  /// Dernier chargement dont les prix ont été notés dans l'historique.
+  DateTime? _recordedAt;
+
   FuelType _selectedFuel = FuelType.e10;
 
   GasStationSortCriterion _sortCriterion = GasStationSortCriterion.price;
@@ -94,6 +115,7 @@ class _GasStationListPageState extends State<GasStationListPage> {
   late final LifecycleRefresher _refresher = LifecycleRefresher(
     interval: _refreshInterval,
     onRefresh: () => _nearby.load(silent: true),
+    onResume: _checkFavorites,
   );
 
   @override
@@ -102,10 +124,12 @@ class _GasStationListPageState extends State<GasStationListPage> {
 
     _nearby.addListener(_rebuild);
     _nearby.addListener(_followPosition);
+    _nearby.addListener(_recordPrices);
     _livePosition.addListener(_correctSearch);
     _favorites.addListener(_rebuild);
+    _alerts.addListener(_rebuild);
 
-    _favorites.load();
+    unawaited(_favoritesLoaded);
     _restorePreferences();
   }
 
@@ -126,6 +150,7 @@ class _GasStationListPageState extends State<GasStationListPage> {
   void _start(UserPreferences preferences) {
     _search(preferences);
     _refresher.start();
+    _checkFavorites();
   }
 
   void _search(UserPreferences preferences) {
@@ -154,6 +179,57 @@ class _GasStationListPageState extends State<GasStationListPage> {
 
       _preferences.save(edited);
       _search(edited);
+      _checkFavorites();
+    }
+  }
+
+  /// Les carburants des réglages, et non celui regardé à l'instant : changer
+  /// de carburant sur la carte n'est pas un nouveau choix.
+  Set<FuelType> get _alertFuels => {
+    ?_preferences.current?.fuel,
+    ?_preferences.current?.secondFuel,
+  };
+
+  /// Compare le prix des favoris avec le dernier vu, à l'ouverture et au
+  /// retour au premier plan. Sans réseau, la prochaine ouverture s'en charge.
+  Future<void> _checkFavorites() async {
+    await _favoritesLoaded;
+
+    try {
+      final List<GasStation> stations = await widget.service.fetchPricesOf(
+        _favorites.ids,
+      );
+
+      if (!mounted) {
+        return;
+      }
+
+      await _alerts.observe(
+        stations,
+        fuels: _alertFuels,
+        favoriteIds: _favorites.ids,
+      );
+      await widget.priceHistory.record(stations, follow: _favorites.ids);
+    } catch (error) {
+      debugPrint('Favoris non vérifiés : $error');
+    }
+  }
+
+  void _recordPrices() {
+    final DateTime? loadedAt = _nearby.lastUpdatedAt;
+
+    if (loadedAt != null && loadedAt != _recordedAt) {
+      _recordedAt = loadedAt;
+      widget.priceHistory.record(_nearby.stations);
+    }
+  }
+
+  void _toggleFavorite(GasStation station) {
+    _favorites.toggle(station.id);
+
+    if (_favorites.contains(station.id)) {
+      _alerts.startFrom(station, _alertFuels);
+      widget.priceHistory.record([station], follow: {station.id});
     }
   }
 
@@ -163,6 +239,7 @@ class _GasStationListPageState extends State<GasStationListPage> {
     _nearby.dispose();
     _livePosition.dispose();
     _favorites.dispose();
+    _alerts.dispose();
     _preferences.dispose();
 
     super.dispose();
@@ -334,6 +411,8 @@ class _GasStationListPageState extends State<GasStationListPage> {
       locate: _locate,
       secondFuelOf: _preferences.current?.companionOf,
       car: _car,
+      alerts: _alerts,
+      alertFuels: _alertFuels,
     );
   }
 
@@ -385,94 +464,113 @@ class _GasStationListPageState extends State<GasStationListPage> {
       );
     }
 
+    final List<PriceChange> drops = _alerts.bannerDrops;
+
     return Scaffold(
       body: SafeArea(
-        child: errorMessage != null
-            ? MessageState(
-                icon: Icons.error_outline,
-                iconColor: Theme.of(context).colorScheme.error,
-                message: errorMessage,
-                onRetry: _nearby.load,
-                onSearchPlace: _choosePlace,
-                actions: savedPlaceActions,
-              )
-            : MapListSheet(
-                floatsOnMap: !_nearby.isLoading && groups.isNotEmpty,
-                onRefresh: _nearby.load,
-                listHeader: GasStationListPanel(
-                  title: _headerTitle(groups.length),
-                  selectedRadius: _nearby.radius,
-                  onRadiusChanged: _nearby.changeRadius,
-                  sortCriterion: _sortCriterion,
-                  selectedFuel: _selectedFuel,
-                  onSortChanged: _onSortChanged,
-                  onFuelChanged: _onFuelChanged,
-                  brands: brands,
-                  selectedBrand: _selectedBrand,
-                  onBrandChanged: _onBrandChanged,
-                  priceFilter: _priceFilter,
-                  placeName: savedPlace?.owned ?? _nearby.place?.name,
-                  onPlaceTap: _choosePlace,
-                ),
-                mapHeader: GasStationMapHeader(
-                  placeName: savedPlace?.label ?? _nearby.place?.name,
-                  placeShortcuts: savedPlaces.isEmpty
-                      ? null
-                      : SavedPlaceBar(
-                          places: savedPlaces,
-                          selected: savedPlace,
-                          onSelected: _showSavedPlace,
-                        ),
-                  onPlaceTap: _choosePlace,
-                  onPlaceCleared: _nearby.place == null
-                      ? null
-                      : () => _nearby.searchAround(null),
-                  selectedRadius: _nearby.radius,
-                  onRadiusChanged: _nearby.changeRadius,
-                  selectedFuel: _selectedFuel,
-                  onFuelChanged: _onFuelChanged,
-                  sortCriterion: _sortCriterion,
-                  onSortChanged: _onSortChanged,
-                  brands: brands,
-                  selectedBrand: _selectedBrand,
-                  onBrandChanged: _onBrandChanged,
-                  priceFilter: _priceFilter,
-                ),
-                // La carte place un repère par point de distribution : le
-                // regroupement est une commodité de lecture propre à la
-                // liste, pas une réalité du terrain.
-                mapBuilder: (coveredInsets, framingInsets) =>
-                    GasStationMapBackground(
-                      stations: [for (final group in groups) ...group.stations],
-                      fuel: _selectedFuel,
-                      radius: _nearby.radius,
-                      userCoordinates: _nearby.userCoordinates,
-                      locate: _locate,
-                      livePosition: _livePosition,
-                      searchCenter: _nearby.place?.coordinates,
-                      coveredInsets: coveredInsets,
-                      framingInsets: framingInsets,
-                      onFavoritesTap: _openFavorites,
-                      onTripTap: _openTrip,
-                      onPreferencesTap: () => _editPreferences(preferences),
-                      car: preferences.car,
-                    ),
-                sliverBuilder: (peekKey) => StationSheetContent(
-                  isLoading: _nearby.isLoading,
-                  groups: groups,
-                  fuel: _selectedFuel,
-                  secondFuel: preferences.companionOf(_selectedFuel),
-                  car: preferences.car,
-                  radius: _nearby.radius,
-                  peekKey: peekKey,
-                  maxPriceInCents: _maxPriceInCents,
-                  updatedAt: _nearby.lastUpdatedAt,
-                  onRetry: _nearby.load,
-                  onStationTap: _openDetail,
-                  favoriteIds: _favorites.ids,
-                  onFavoriteTap: (station) => _favorites.toggle(station.id),
-                ),
+        child: Column(
+          children: [
+            if (drops.isNotEmpty)
+              PriceDropBanner(
+                drops: drops,
+                onTap: _openFavorites,
+                onClose: _alerts.closeBanner,
               ),
+            Expanded(
+              key: const ValueKey('stations'),
+              child: errorMessage != null
+                  ? MessageState(
+                      icon: Icons.error_outline,
+                      iconColor: Theme.of(context).colorScheme.error,
+                      message: errorMessage,
+                      onRetry: _nearby.load,
+                      onSearchPlace: _choosePlace,
+                      actions: savedPlaceActions,
+                    )
+                  : MapListSheet(
+                      floatsOnMap: !_nearby.isLoading && groups.isNotEmpty,
+                      onRefresh: _nearby.load,
+                      listHeader: GasStationListPanel(
+                        title: _headerTitle(groups.length),
+                        selectedRadius: _nearby.radius,
+                        onRadiusChanged: _nearby.changeRadius,
+                        sortCriterion: _sortCriterion,
+                        selectedFuel: _selectedFuel,
+                        onSortChanged: _onSortChanged,
+                        onFuelChanged: _onFuelChanged,
+                        brands: brands,
+                        selectedBrand: _selectedBrand,
+                        onBrandChanged: _onBrandChanged,
+                        priceFilter: _priceFilter,
+                        placeName: savedPlace?.owned ?? _nearby.place?.name,
+                        onPlaceTap: _choosePlace,
+                      ),
+                      mapHeader: GasStationMapHeader(
+                        placeName: savedPlace?.label ?? _nearby.place?.name,
+                        placeShortcuts: savedPlaces.isEmpty
+                            ? null
+                            : SavedPlaceBar(
+                                places: savedPlaces,
+                                selected: savedPlace,
+                                onSelected: _showSavedPlace,
+                              ),
+                        onPlaceTap: _choosePlace,
+                        onPlaceCleared: _nearby.place == null
+                            ? null
+                            : () => _nearby.searchAround(null),
+                        selectedRadius: _nearby.radius,
+                        onRadiusChanged: _nearby.changeRadius,
+                        selectedFuel: _selectedFuel,
+                        onFuelChanged: _onFuelChanged,
+                        sortCriterion: _sortCriterion,
+                        onSortChanged: _onSortChanged,
+                        brands: brands,
+                        selectedBrand: _selectedBrand,
+                        onBrandChanged: _onBrandChanged,
+                        priceFilter: _priceFilter,
+                      ),
+                      // La carte place un repère par point de distribution : le
+                      // regroupement est une commodité de lecture propre à la
+                      // liste, pas une réalité du terrain.
+                      mapBuilder: (coveredInsets, framingInsets) =>
+                          GasStationMapBackground(
+                            stations: [
+                              for (final group in groups) ...group.stations,
+                            ],
+                            fuel: _selectedFuel,
+                            radius: _nearby.radius,
+                            userCoordinates: _nearby.userCoordinates,
+                            locate: _locate,
+                            livePosition: _livePosition,
+                            searchCenter: _nearby.place?.coordinates,
+                            coveredInsets: coveredInsets,
+                            framingInsets: framingInsets,
+                            onFavoritesTap: _openFavorites,
+                            favoriteDropCount: _alerts.unreadDropCount,
+                            onTripTap: _openTrip,
+                            onPreferencesTap: () =>
+                                _editPreferences(preferences),
+                            car: preferences.car,
+                          ),
+                      sliverBuilder: (peekKey) => StationSheetContent(
+                        isLoading: _nearby.isLoading,
+                        groups: groups,
+                        fuel: _selectedFuel,
+                        secondFuel: preferences.companionOf(_selectedFuel),
+                        car: preferences.car,
+                        radius: _nearby.radius,
+                        peekKey: peekKey,
+                        maxPriceInCents: _maxPriceInCents,
+                        updatedAt: _nearby.lastUpdatedAt,
+                        onRetry: _nearby.load,
+                        onStationTap: _openDetail,
+                        favoriteIds: _favorites.ids,
+                        onFavoriteTap: _toggleFavorite,
+                      ),
+                    ),
+            ),
+          ],
+        ),
       ),
     );
   }

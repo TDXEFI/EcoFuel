@@ -136,20 +136,16 @@ class GasStationService {
     Set<String> ids, {
     required UserCoordinates from,
   }) async {
-    // Les identifiants de l'État sont numériques : n'en laisser passer
-    // aucun autre empêche de détourner la requête.
-    final List<String> numericIds = ids
-        .where((id) => RegExp(r'^\d+$').hasMatch(id))
-        .toList();
+    final String? condition = _conditionFor(ids);
 
-    if (numericIds.isEmpty) {
+    if (condition == null) {
       return const [];
     }
 
     final point = "geom'POINT(${from.longitude} ${from.latitude})'";
     final uri = Uri.parse(_baseUrl).replace(
       queryParameters: {
-        'where': 'id in (${numericIds.join(',')})',
+        'where': condition,
         'select': '*, distance(geom,$point) as distance_m',
         'limit': '$_pageSize',
       },
@@ -161,6 +157,34 @@ class GasStationService {
       from,
       _toGasStations(page.items, await _brandsById()),
     );
+  }
+
+  /// Les prix du moment des stations [ids], sans position ni distance : de quoi
+  /// surveiller les favoris avant même que l'appareil se soit situé.
+  Future<List<GasStation>> fetchPricesOf(Set<String> ids) async {
+    final String? condition = _conditionFor(ids);
+
+    if (condition == null) {
+      return const [];
+    }
+
+    final _StationPage page = await _fetchPage(
+      Uri.parse(
+        _baseUrl,
+      ).replace(queryParameters: {'where': condition, 'limit': '$_pageSize'}),
+    );
+
+    return _toGasStations(page.items, await _brandsById());
+  }
+
+  /// Les identifiants de l'État sont numériques : n'en laisser passer aucun
+  /// autre empêche de détourner la requête. `null` s'il n'en reste pas.
+  static String? _conditionFor(Set<String> ids) {
+    final Iterable<String> numericIds = ids.where(
+      (id) => RegExp(r'^\d+$').hasMatch(id),
+    );
+
+    return numericIds.isEmpty ? null : 'id in (${numericIds.join(',')})';
   }
 
   /// L'enseigne est un enrichissement : son indisponibilité ne doit jamais

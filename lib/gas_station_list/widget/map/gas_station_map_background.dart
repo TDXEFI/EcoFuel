@@ -22,6 +22,7 @@ class GasStationMapBackground extends StatelessWidget {
     this.livePosition,
     this.searchCenter,
     this.onFavoritesTap,
+    this.favoriteDropCount = 0,
     this.onPreferencesTap,
     this.onTripTap,
     this.car = const Car(),
@@ -41,6 +42,7 @@ class GasStationMapBackground extends StatelessWidget {
   final Future<UserCoordinates> Function()? locate;
   final UserCoordinates? searchCenter;
   final VoidCallback? onFavoritesTap;
+  final int favoriteDropCount;
   final VoidCallback? onPreferencesTap;
   final VoidCallback? onTripTap;
   final Car car;
@@ -70,6 +72,7 @@ class GasStationMapBackground extends StatelessWidget {
       coveredInsets: coveredInsets,
       framingInsets: framingInsets,
       onFavoritesTap: onFavoritesTap,
+      favoriteDropCount: favoriteDropCount,
       onPreferencesTap: onPreferencesTap,
       onTripTap: onTripTap,
       car: car,

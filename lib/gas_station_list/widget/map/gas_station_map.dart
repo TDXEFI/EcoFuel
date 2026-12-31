@@ -28,6 +28,7 @@ class GasStationMap extends StatefulWidget {
     this.livePosition,
     this.searchCenter,
     this.onFavoritesTap,
+    this.favoriteDropCount = 0,
     this.onPreferencesTap,
     this.onTripTap,
     this.car = const Car(),
@@ -56,6 +57,7 @@ class GasStationMap extends StatefulWidget {
 
   /// Ouvre l'écran des favoris, depuis le bouton à gauche du recentrage.
   final VoidCallback? onFavoritesTap;
+  final int favoriteDropCount;
   final VoidCallback? onPreferencesTap;
   final VoidCallback? onTripTap;
 
@@ -299,6 +301,7 @@ class _GasStationMapState extends State<GasStationMap> {
                 child: GasStationMapOverlays(
                   onRecenter: _goToUser,
                   onFavoritesTap: widget.onFavoritesTap,
+                  favoriteDropCount: widget.favoriteDropCount,
                   onPreferencesTap: widget.onPreferencesTap,
                   onTripTap: widget.onTripTap,
                 ),

@@ -19,6 +19,8 @@ import 'package:ecofuel/gas_station_list/service/route_service.dart';
 import 'package:ecofuel/gas_station_list/service/user_locator.dart';
 import 'package:ecofuel/gas_station_list/widget/gas_station_card.dart';
 import 'package:ecofuel/preferences/model/car.dart';
+import 'package:ecofuel/price_history/service/price_history_service.dart';
+import 'package:ecofuel/price_history/widget/price_history_section.dart';
 import 'package:ecofuel/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -42,6 +44,7 @@ class GasStationDetailPage extends StatefulWidget {
     this.routeService = const RouteService(),
     this.directionsLauncher = const DirectionsLauncher(),
     this.fuelLogLauncher = const FuelLogLauncher(),
+    this.priceHistory = const PriceHistoryService(),
     this.now,
   });
 
@@ -71,6 +74,7 @@ class GasStationDetailPage extends StatefulWidget {
 
   final DirectionsLauncher directionsLauncher;
   final FuelLogLauncher fuelLogLauncher;
+  final PriceHistoryService priceHistory;
 
   /// N'existe que pour rendre l'ancienneté du relevé testable.
   final DateTime? now;
@@ -367,6 +371,13 @@ class _GasStationDetailPageState extends State<GasStationDetailPage> {
                         car: widget.car,
                         pricePerLitre: price,
                         roadDistanceInKm: _route?.distanceInKm,
+                      ),
+                    if (price != null || updatedAt != null)
+                      PriceHistorySection(
+                        station: _station,
+                        fuel: widget.fuel,
+                        service: widget.priceHistory,
+                        now: widget.now,
                       ),
                     OtherFuelPrices(
                       station: _station,
