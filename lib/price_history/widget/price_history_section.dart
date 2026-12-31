@@ -196,7 +196,7 @@ class _PriceHistorySectionState extends State<PriceHistorySection> {
       ),
       Text(
         [
-          if (!isOnline) 'Hors ligne : seuls les prix déjà vus sont montrés.',
+          if (!isOnline) 'Hors ligne.',
           'Prix vus sur cet appareil, l\'État ne publie pas l\'historique.',
           if (window.hasGaps) 'En pointillé : jours non vus.',
         ].join(' '),

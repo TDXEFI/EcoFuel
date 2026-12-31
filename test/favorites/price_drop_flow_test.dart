@@ -56,7 +56,7 @@ void main() {
     ]);
 
     expect(
-      find.text('Avia Genay : E10 à 1,689 €, 3 centimes de moins'),
+      find.text('Avia Genay : E10 à 1,689 €, 3\u00A0centimes de moins'),
       findsOneWidget,
     );
     expect(find.byTooltip('Mes favoris, 1 en baisse'), findsOneWidget);
@@ -66,8 +66,8 @@ void main() {
 
     expect(find.byType(FavoritesPage), findsOneWidget);
     expect(find.byType(PriceChangeNote), findsNWidgets(2));
-    expect(find.text('3 centimes de moins'), findsOneWidget);
-    expect(find.text('2 centimes de plus'), findsOneWidget);
+    expect(find.text('3\u00A0centimes de moins'), findsOneWidget);
+    expect(find.text('2\u00A0centimes de plus'), findsOneWidget);
     expect(find.textContaining('Vérifié à l\'ouverture'), findsOneWidget);
 
     await tester.tap(find.text('Carte'));

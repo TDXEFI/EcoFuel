@@ -63,7 +63,7 @@ void main() {
 
     expect(
       alerts.bannerDrops.single.sentence,
-      'gazole à 1,689 €, 3 centimes de moins',
+      'gazole à 1,689 €, 3\u00A0centimes de moins',
     );
     expect(alerts.unreadDropCount, 1);
   });
@@ -86,7 +86,7 @@ void main() {
 
     final alerts = await openWith(total(1.690, wednesday));
 
-    expect(alerts.bannerDrops.single.difference, '1 centime de moins');
+    expect(alerts.bannerDrops.single.difference, '1\u00A0centime de moins');
   });
 
   test('une hausse se montre sans bandeau ni pastille', () async {
@@ -97,7 +97,7 @@ void main() {
     expect(alerts.unreadDropCount, 0);
     expect(
       alerts.changeFor('1', FuelType.diesel)!.difference,
-      '2 centimes de plus',
+      '2\u00A0centimes de plus',
     );
   });
 
@@ -106,7 +106,7 @@ void main() {
     await openWith(total(1.800, tuesday));
     final alerts = await openWith(total(1.750, wednesday));
 
-    expect(alerts.bannerDrops.single.difference, '5 centimes de moins');
+    expect(alerts.bannerDrops.single.difference, '5\u00A0centimes de moins');
   });
 
   test('sans nouvelle date, un prix plus bas n\'est pas une baisse', () async {
@@ -126,7 +126,7 @@ void main() {
 
     final alerts = await openWith(total(1.669, wednesday));
 
-    expect(alerts.bannerDrops.single.difference, '2 centimes de moins');
+    expect(alerts.bannerDrops.single.difference, '2\u00A0centimes de moins');
   });
 
   test('un favori ajouté part du prix du moment', () async {
@@ -167,7 +167,7 @@ void main() {
     expect(again.unreadDropCount, 1);
 
     final later = await openWith(total(1.669, wednesday));
-    expect(later.bannerDrops.single.difference, '2 centimes de moins');
+    expect(later.bannerDrops.single.difference, '2\u00A0centimes de moins');
   });
 
   test(

@@ -11,9 +11,10 @@ abstract final class PriceText {
   /// centime pile tombe à 0,0099999.
   static int thousandths(double price) => (price * 1000).round();
 
+  /// Une espace insécable : le nombre ne doit pas finir seul une ligne.
   static String cents(int thousandths) {
     final double cents = thousandths.abs() / 10;
 
-    return '${_cents.format(cents)} centime${cents >= 2 ? 's' : ''}';
+    return '${_cents.format(cents)}\u00A0centime${cents >= 2 ? 's' : ''}';
   }
 }
