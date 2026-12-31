@@ -40,7 +40,15 @@ class PriceWindow {
       final DateTime to = _earliest(_endOf(point, next), end);
       final DateTime from = point.since.isBefore(limit) ? limit : point.since;
 
-      if (!to.isBefore(from)) {
+      if (to.isBefore(from)) {
+        continue;
+      }
+
+      // Le même prix redéclaré prolonge la marche : elle date de son début.
+      if (steps.lastOrNull case final PriceStep last
+          when last.price == point.price && !from.isAfter(last.to)) {
+        steps.last = PriceStep(price: last.price, from: last.from, to: to);
+      } else {
         steps.add(PriceStep(price: point.price, from: from, to: to));
       }
     }

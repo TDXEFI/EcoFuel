@@ -25,7 +25,18 @@ class PriceHistory {
   /// Constater le même prix toutes les minutes n'apprend rien de plus.
   static const Duration _worthNoting = Duration(hours: 1);
 
+  /// En deçà, un prix qui n'a pas bougé n'est pas encore une information.
+  static const Duration _worthShowing = Duration(days: 7);
+
   final List<PricePoint> points;
+
+  /// Faux tant que la courbe ne serait qu'un trait plat de quelques jours :
+  /// beaucoup de stations redéclarent chaque matin le même prix.
+  bool get isWorthShowing =>
+      points.length > 1 &&
+      (points.any((point) => point.price != points.first.price) ||
+          points.last.seenUntil.difference(points.first.since) >=
+              _worthShowing);
 
   /// Faux si [point] n'apprend rien qui vaille une écriture.
   bool learnsFrom(PricePoint point) => !points.any(

@@ -46,6 +46,14 @@ void main() {
       expect(window.hasGaps, isTrue);
     });
 
+    test('un prix redéclaré ne fait qu\'une marche', () {
+      final window = windowOf([(1.7, 12, 11), (1.7, 11, 10), (1.65, 10, 0)]);
+
+      expect(window.steps, hasLength(2));
+      expect(window.highest!.from, daysAgo(12));
+      expect(window.highest!.to, daysAgo(10));
+    });
+
     test('coupe à la période, sans perdre le prix en cours', () {
       const points = [(1.8, 100, 41), (1.7, 40, 11), (1.65, 10, 0)];
 
@@ -133,6 +141,14 @@ void main() {
       final history = historyOf([(1.9, 300, 250), (1.8, 240, 1), (1.7, 1, 0)]);
 
       expect(history.points.map((point) => point.price), [1.8, 1.7]);
+    });
+
+    test('attend un vrai changement, ou une semaine, pour se montrer', () {
+      expect(historyOf([]).isWorthShowing, isFalse);
+      expect(historyOf([(1.7, 20, 0)]).isWorthShowing, isFalse);
+      expect(historyOf([(1.7, 2, 1), (1.7, 1, 0)]).isWorthShowing, isFalse);
+      expect(historyOf([(1.7, 8, 1), (1.7, 1, 0)]).isWorthShowing, isTrue);
+      expect(historyOf([(1.7, 2, 1), (1.68, 1, 0)]).isWorthShowing, isTrue);
     });
 
     test('n\'écrit pas deux fois la même chose dans l\'heure', () {

@@ -127,6 +127,7 @@ void main() {
     for (final points in [
       <PricePoint>[],
       [point(1.689, 3, 0)],
+      [point(1.689, 2, 1), point(1.689, 1, 0)],
     ]) {
       await tester.pumpWidget(const SizedBox());
       await pumpSection(tester, points);

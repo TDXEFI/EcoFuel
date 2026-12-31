@@ -103,8 +103,7 @@ class _PriceHistorySectionState extends State<PriceHistorySection> {
           ),
           if (opened == null)
             const _Loading()
-          // Un seul prix connu tracerait une ligne plate sans rien apprendre.
-          else if (history.points.length < 2)
+          else if (!history.isWorthShowing)
             _Note(
               opened.isOnline
                   ? 'Pas encore d\'historique. L\'État ne publie que le prix '
