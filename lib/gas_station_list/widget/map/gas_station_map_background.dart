@@ -26,6 +26,7 @@ class GasStationMapBackground extends StatelessWidget {
     this.onPreferencesTap,
     this.onTripTap,
     this.car = const Car(),
+    this.checkedAt,
   });
 
   final List<GasStation> stations;
@@ -46,6 +47,7 @@ class GasStationMapBackground extends StatelessWidget {
   final VoidCallback? onPreferencesTap;
   final VoidCallback? onTripTap;
   final Car car;
+  final DateTime? checkedAt;
 
   @override
   Widget build(BuildContext context) {
@@ -76,6 +78,7 @@ class GasStationMapBackground extends StatelessWidget {
       onPreferencesTap: onPreferencesTap,
       onTripTap: onTripTap,
       car: car,
+      checkedAt: checkedAt,
     );
   }
 }

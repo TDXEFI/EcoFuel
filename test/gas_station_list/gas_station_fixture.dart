@@ -18,6 +18,9 @@ GasStation buildGasStation({
   String? brand,
   DateTime? updatedAt,
   bool isOld = false,
+  bool isOut = false,
+  bool isLongOut = false,
+  DateTime? outSince,
 
   // Coordonnées par défaut : centre de Nantes, comme en développement.
   double latitude = 47.2184,
@@ -48,5 +51,8 @@ GasStation buildGasStation({
     brand: brand,
     priceUpdatedAtByFuel: {fuel: updatedAt},
     oldPriceFuels: {if (isOld) fuel},
+    outOfStockFuels: {if (isOut) fuel},
+    longOutOfStockFuels: {if (isLongOut) fuel},
+    outOfStockSinceByFuel: {fuel: outSince},
   );
 }

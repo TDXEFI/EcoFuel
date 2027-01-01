@@ -73,7 +73,7 @@ void main() {
       await tester.pumpAndSettle();
       await expandStationList(tester);
 
-      expect(find.textContaining('Mis à jour à'), findsOneWidget);
+      expect(find.textContaining('Prix vérifiés à'), findsOneWidget);
     });
 
     testWidgets('recharge les stations quand le rayon change', (tester) async {

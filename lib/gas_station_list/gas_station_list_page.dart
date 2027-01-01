@@ -286,9 +286,9 @@ class _GasStationListPageState extends State<GasStationListPage> {
     }
   }
 
-  /// Stations proposant le carburant choisi.
+  /// Stations à montrer pour le carburant choisi, ruptures comprises.
   List<GasStation> get _offeringStations => _nearby.stations
-      .where((station) => station.priceFor(_selectedFuel) != null)
+      .where((station) => station.isListedFor(_selectedFuel))
       .toList();
 
   List<GasStationGroup> get _visibleGroups => GasStationGrouper.forDisplay(
@@ -377,6 +377,7 @@ class _GasStationListPageState extends State<GasStationListPage> {
       savedDeparture: _savedPlace == null ? null : _nearby.place?.coordinates,
       departureLabel: _savedPlace?.from,
       car: _car,
+      checkedAt: _nearby.lastUpdatedAt,
     );
   }
 
@@ -551,6 +552,7 @@ class _GasStationListPageState extends State<GasStationListPage> {
                             onPreferencesTap: () =>
                                 _editPreferences(preferences),
                             car: preferences.car,
+                            checkedAt: _nearby.lastUpdatedAt,
                           ),
                       sliverBuilder: (peekKey) => StationSheetContent(
                         isLoading: _nearby.isLoading,

@@ -33,6 +33,8 @@ class StationMarkersLayer extends StatefulWidget {
 class _StationMarkersLayerState extends State<StationMarkersLayer> {
   static final NumberFormat _priceFormat = NumberFormat('0.000', 'fr_FR');
 
+  static const String _outOfStock = 'Rupture';
+
   final Map<StationMarkerLook, StationMarkerImage> _images = {};
 
   /// Positions au zoom 0 : à tout autre zoom, il suffit de les agrandir.
@@ -78,7 +80,7 @@ class _StationMarkersLayerState extends State<StationMarkersLayer> {
     final double? price = cluster.best.station.priceFor(widget.fuel);
 
     return StationMarkerLook(
-      text: price == null ? '--' : '${_priceFormat.format(price)} €',
+      text: price == null ? _outOfStock : '${_priceFormat.format(price)} €',
       color: cluster.best.color,
       isBest: cluster.best.color == StationMarkerColor.cheapest,
       count: cluster.entries.length,
@@ -88,6 +90,8 @@ class _StationMarkersLayerState extends State<StationMarkersLayer> {
   String _labelOf(StationCluster cluster, StationMarkerLook look) =>
       cluster.isSingle
       ? '${GasStationCard.titleFor(cluster.best.station)}, ${look.text}'
+      : look.text == _outOfStock
+      ? '${look.count} stations en rupture, zoomer'
       : '${look.count} stations dès ${look.text}, zoomer';
 
   @override

@@ -3,6 +3,7 @@ import 'package:ecofuel/favorites/widget/favorite_star_button.dart';
 import 'package:ecofuel/favorites/widget/price_change_note.dart';
 import 'package:ecofuel/gas_station_list/enum/fuel_type.dart';
 import 'package:ecofuel/gas_station_list/formatter/address_formatter.dart';
+import 'package:ecofuel/gas_station_list/formatter/out_of_stock_formatter.dart';
 import 'package:ecofuel/gas_station_list/model/gas_station.dart';
 import 'package:ecofuel/preferences/model/car.dart';
 import 'package:ecofuel/theme/app_colors.dart';
@@ -130,7 +131,6 @@ class GasStationCard extends StatelessWidget {
   /// quand elle ne suffit plus.
   String get _subtitle {
     final parts = [
-      if (station.isOutOfStock(fuel)) '${fuel.label} en rupture',
       // Inutile quand l'adresse occupe déjà le titre, faute d'enseigne.
       if (showAddress && station.brand != null)
         AddressFormatter.format(station.address),
@@ -177,8 +177,11 @@ class GasStationCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final price = station.priceFor(fuel);
     final String? secondPrice = _secondPrice;
+    final bool isOut = price == null && station.isOutOfStock(fuel);
     final foreground = isHighlighted
         ? context.colors.onPrimary
+        : isOut
+        ? context.colors.onSurfaceMuted
         : context.colors.onSurface;
 
     return Padding(
@@ -247,6 +250,15 @@ class GasStationCard extends StatelessWidget {
                                     : context.colors.onSurfaceMuted,
                               ),
                             ),
+                            if (isOut)
+                              Text(
+                                '${fuel.label} : ${OutOfStockFormatter.format(station.outOfStockSinceFor(fuel), now: DateTime.now()).toLowerCase()}',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                  color: context.colors.warning,
+                                ),
+                              ),
                             if (price != null && station.hasOldPrice(fuel))
                               Text(
                                 'Prix ancien, à vérifier',

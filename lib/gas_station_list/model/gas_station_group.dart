@@ -25,7 +25,8 @@ abstract final class GasStationGrouper {
   /// cohabitent un Total et un Esso, que la distance seule fusionnerait.
   static const double maxDistanceInMeters = 700;
 
-  /// Stations proposant [fuel], triées selon [sortCriterion] puis regroupées
+  /// Stations proposant [fuel], triées selon [sortCriterion] ; celles où il
+  /// vient de manquer ferment la liste, la plus proche d'abord. Regroupées
   /// par site — un site déclarant plusieurs points de distribution ne compte
   /// que pour une carte.
   static List<GasStationGroup> forDisplay(
@@ -37,7 +38,11 @@ abstract final class GasStationGrouper {
         stations.where((station) => station.priceFor(fuel) != null).toList()
           ..sort(sortCriterion.comparatorFor(fuel));
 
-    return group(offered, fuel: fuel);
+    final missing =
+        stations.where((station) => station.isMissing(fuel)).toList()
+          ..sort(GasStationSortCriterion.distance.comparatorFor(fuel));
+
+    return [...group(offered, fuel: fuel), ...group(missing, fuel: fuel)];
   }
 
   /// Conserve l'ordre reçu : chaque groupe prend le rang de son meilleur

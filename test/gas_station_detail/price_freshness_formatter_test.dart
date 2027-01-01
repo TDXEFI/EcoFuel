@@ -9,13 +9,16 @@ void main() {
 
   group('PriceFreshnessFormatter', () {
     test('compte en minutes la première heure', () {
-      expect(format(const Duration(minutes: 8)), 'Relevé il y a 8 min');
+      expect(
+        format(const Duration(minutes: 8)),
+        'Prix déclaré par la station il y a 8 min',
+      );
     });
 
     test('compte en heures le premier jour', () {
       expect(
         format(const Duration(hours: 3, minutes: 40)),
-        'Relevé il y a 3 h',
+        'Prix déclaré par la station il y a 3 h',
       );
     });
 
@@ -29,7 +32,10 @@ void main() {
 
     // Une horloge de téléphone en avance sur le serveur.
     test('tient un relevé daté du futur pour tout frais', () {
-      expect(format(const Duration(minutes: -5)), 'Relevé à l\'instant');
+      expect(
+        format(const Duration(minutes: -5)),
+        'Prix déclaré par la station à l\'instant',
+      );
     });
   });
 }
