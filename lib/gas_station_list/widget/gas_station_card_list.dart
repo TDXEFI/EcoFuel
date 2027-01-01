@@ -82,15 +82,24 @@ class GasStationCardList extends StatelessWidget {
       '${GasStationCard.titleFor(group.representative)}'
       '|${group.representative.city}';
 
-  String get _cheapestId => groups
-      .map((group) => group.representative)
-      .reduce(
-        (cheapest, station) =>
-            station.priceFor(fuel)! < cheapest.priceFor(fuel)!
-            ? station
-            : cheapest,
-      )
-      .id;
+  /// `null` quand toutes les stations sont en rupture.
+  String? get _cheapestId {
+    final List<GasStation> priced = [
+      for (final group in groups)
+        if (group.representative.priceFor(fuel) != null) group.representative,
+    ];
+
+    return priced.isEmpty
+        ? null
+        : priced
+              .reduce(
+                (cheapest, station) =>
+                    station.priceFor(fuel)! < cheapest.priceFor(fuel)!
+                    ? station
+                    : cheapest,
+              )
+              .id;
+  }
 
   VoidCallback? _favoriteTapFor(GasStation station) {
     final ValueChanged<GasStation>? onFavoriteTap = this.onFavoriteTap;

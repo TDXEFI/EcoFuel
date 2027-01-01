@@ -13,6 +13,7 @@ import 'package:ecofuel/gas_station_detail/widget/service_chips.dart';
 import 'package:ecofuel/gas_station_list/enum/fuel_type.dart';
 import 'package:ecofuel/gas_station_list/enum/search_radius.dart';
 import 'package:ecofuel/gas_station_list/formatter/address_formatter.dart';
+import 'package:ecofuel/gas_station_list/formatter/out_of_stock_formatter.dart';
 import 'package:ecofuel/gas_station_list/model/gas_station.dart';
 import 'package:ecofuel/gas_station_list/model/route_result.dart';
 import 'package:ecofuel/gas_station_list/service/route_service.dart';
@@ -45,6 +46,7 @@ class GasStationDetailPage extends StatefulWidget {
     this.directionsLauncher = const DirectionsLauncher(),
     this.fuelLogLauncher = const FuelLogLauncher(),
     this.priceHistory = const PriceHistoryService(),
+    this.checkedAt,
     this.now,
   });
 
@@ -76,6 +78,9 @@ class GasStationDetailPage extends StatefulWidget {
   final FuelLogLauncher fuelLogLauncher;
   final PriceHistoryService priceHistory;
 
+  /// Dernier chargement des prix par l'application.
+  final DateTime? checkedAt;
+
   /// N'existe que pour rendre l'ancienneté du relevé testable.
   final DateTime? now;
 
@@ -92,6 +97,7 @@ class GasStationDetailPage extends StatefulWidget {
     String? departureLabel,
     Car car = const Car(),
     RouteService routeService = const RouteService(),
+    DateTime? checkedAt,
   }) {
     return Navigator.of(context).push<void>(
       MaterialPageRoute(
@@ -106,6 +112,7 @@ class GasStationDetailPage extends StatefulWidget {
           departureLabel: departureLabel,
           car: car,
           routeService: routeService,
+          checkedAt: checkedAt,
         ),
       ),
     );
@@ -329,6 +336,18 @@ class _GasStationDetailPageState extends State<GasStationDetailPage> {
                               ? _priceFormat.format(price)
                               : '—',
                         ),
+                        if (price == null && _station.isOutOfStock(widget.fuel))
+                          Text(
+                            OutOfStockFormatter.format(
+                              _station.outOfStockSinceFor(widget.fuel),
+                              now: widget.now ?? DateTime.now(),
+                            ),
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                              color: context.colors.warning,
+                            ),
+                          ),
                         Text(
                           GasStationCard.titleFor(_station),
                           style: TextStyle(
@@ -388,6 +407,11 @@ class _GasStationDetailPageState extends State<GasStationDetailPage> {
                     if (updatedAt != null)
                       FreshnessNote(
                         isOld: _station.hasOldPrice(widget.fuel),
+                        check: switch (widget.checkedAt) {
+                          null => null,
+                          final DateTime at =>
+                            PriceFreshnessFormatter.formatCheck(at),
+                        },
                         text: PriceFreshnessFormatter.format(
                           updatedAt,
                           now: widget.now ?? DateTime.now(),

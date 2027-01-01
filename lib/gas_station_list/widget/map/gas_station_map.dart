@@ -32,6 +32,7 @@ class GasStationMap extends StatefulWidget {
     this.onPreferencesTap,
     this.onTripTap,
     this.car = const Car(),
+    this.checkedAt,
     this.routeService = const RouteService(),
     this.coveredInsets = const AlwaysStoppedAnimation(EdgeInsets.zero),
     this.framingInsets = EdgeInsets.zero,
@@ -62,6 +63,9 @@ class GasStationMap extends StatefulWidget {
   final VoidCallback? onTripTap;
 
   final Car car;
+
+  /// Dernier chargement des prix, que la fiche rappelle.
+  final DateTime? checkedAt;
 
   /// Donne à la fiche d'une station la durée du trajet.
   final RouteService routeService;
@@ -148,7 +152,10 @@ class _GasStationMapState extends State<GasStationMap> {
   /// Remplace le cercle de recherche : la zone couverte se lit dans ce que la carte
   /// montre, sans poser un disque bleu par-dessus les rues.
   CameraFit? get _stationsFit {
-    final List<GasStation> stations = _selection.visible;
+    final List<GasStation> priced = _selection.visible;
+    final List<GasStation> stations = priced.isEmpty
+        ? _selection.missing
+        : priced;
 
     if (stations.isEmpty) {
       return null;
@@ -178,6 +185,7 @@ class _GasStationMapState extends State<GasStationMap> {
       isCheapest: station.id == _selection.cheapest?.id,
       routeService: widget.routeService,
       car: widget.car,
+      checkedAt: widget.checkedAt,
     );
   }
 

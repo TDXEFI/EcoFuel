@@ -21,7 +21,7 @@ class GasStationListAttribution extends StatelessWidget {
       child: Text(
         [
           if (time != null)
-            'Mis à jour à ${_twoDigits(time.hour)}:${_twoDigits(time.minute)}',
+            'Prix vérifiés à ${_twoDigits(time.hour)}:${_twoDigits(time.minute)}',
           'Prix : data.economie.gouv.fr',
           'Enseignes : © les contributeurs OpenStreetMap',
         ].join(' · '),

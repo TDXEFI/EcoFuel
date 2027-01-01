@@ -50,6 +50,23 @@ class MapStationSelection {
         : [...best.take(limit - 1), first];
   }
 
+  /// Les stations où le carburant vient de manquer, les plus proches d'abord.
+  /// Comptées à part : elles ne doivent pas évincer une station qui en vend.
+  List<GasStation> get missing {
+    final List<GasStation> out =
+        stations
+            .where(
+              (station) =>
+                  station.latitude != 0 &&
+                  station.longitude != 0 &&
+                  station.isMissing(fuel),
+            )
+            .toList()
+          ..sort(GasStationSortCriterion.distance.comparatorFor(fuel));
+
+    return out.take(limit).toList();
+  }
+
   /// Stations visibles et leur couleur, de la plus chère à la moins chère.
   ///
   /// L'ordre de la liste est l'ordre de dessin : les
@@ -57,7 +74,7 @@ class MapStationSelection {
   List<MapMarkerEntry> get markerEntries {
     final List<GasStation> shown = visible;
 
-    final List<MapMarkerEntry> entries = shown
+    final List<MapMarkerEntry> entries = [...shown, ...missing]
         .map(
           (station) => (
             station: station,

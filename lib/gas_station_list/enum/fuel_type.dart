@@ -30,5 +30,9 @@ enum FuelType {
   /// Date du dernier relevé de ce prix, au format ISO 8601.
   final String updatedAtJsonKey;
 
+  /// Début de la rupture en cours, s'il y en a une.
+  String get outOfStockSinceJsonKey =>
+      priceJsonKey.replaceFirst('_prix', '_rupture_debut');
+
   bool get isPopular => popular.contains(this);
 }

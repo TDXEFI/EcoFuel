@@ -121,7 +121,10 @@ void main() {
       expect(find.text('24/7'), findsOneWidget);
       expect(find.text('Gonflage'), findsOneWidget);
       expect(find.text('Lavage'), findsOneWidget);
-      expect(find.text('Relevé il y a 8 min'), findsOneWidget);
+      expect(
+        find.text('Prix déclaré par la station il y a 8 min'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('situe une station qui n\'est pas la moins chère', (

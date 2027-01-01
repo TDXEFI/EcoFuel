@@ -19,12 +19,18 @@ class GasStation {
     this.priceUpdatedAtByFuel = const {},
     this.services = const [],
     this.outOfStockFuels = const {},
+    this.outOfStockSinceByFuel = const {},
+    this.longOutOfStockFuels = const {},
     this.oldPriceFuels = const {},
     this.roadDistanceInKm,
   });
 
   /// Au-delà, un prix jamais redéclaré n'est plus sûr.
   static const Duration _oldAfter = Duration(days: 15);
+
+  /// Au-delà, une rupture « temporaire » ne l'est plus : des stations en
+  /// déclarent depuis des années pour un carburant qu'elles ne vendent plus.
+  static const Duration _longOutAfter = Duration(days: 30);
 
   final String id;
   final String address;
@@ -71,6 +77,11 @@ class GasStation {
   /// L'État n'en publie alors plus le prix.
   final Set<FuelType> outOfStockFuels;
 
+  final Map<FuelType, DateTime?> outOfStockSinceByFuel;
+
+  /// Ruptures qui durent depuis plus d'un mois.
+  final Set<FuelType> longOutOfStockFuels;
+
   /// Carburants dont le prix n'a pas bougé depuis plus de quinze jours : la
   /// station a pu oublier de le déclarer.
   final Set<FuelType> oldPriceFuels;
@@ -78,6 +89,18 @@ class GasStation {
   double? priceFor(FuelType fuel) => pricesByFuel[fuel];
 
   bool isOutOfStock(FuelType fuel) => outOfStockFuels.contains(fuel);
+
+  DateTime? outOfStockSinceFor(FuelType fuel) => outOfStockSinceByFuel[fuel];
+
+  /// En rupture récente et sans prix : la station reste à montrer, pour que la
+  /// personne ne s'y déplace pas.
+  bool isMissing(FuelType fuel) =>
+      priceFor(fuel) == null &&
+      isOutOfStock(fuel) &&
+      !longOutOfStockFuels.contains(fuel);
+
+  /// À montrer pour [fuel] : il est en vente, ou vient de manquer.
+  bool isListedFor(FuelType fuel) => priceFor(fuel) != null || isMissing(fuel);
 
   bool hasOldPrice(FuelType fuel) => oldPriceFuels.contains(fuel);
 
@@ -105,6 +128,8 @@ class GasStation {
         priceUpdatedAtByFuel: priceUpdatedAtByFuel,
         services: services,
         outOfStockFuels: outOfStockFuels,
+        outOfStockSinceByFuel: outOfStockSinceByFuel,
+        longOutOfStockFuels: longOutOfStockFuels,
         oldPriceFuels: oldPriceFuels,
         roadDistanceInKm: roadDistanceInKm ?? this.roadDistanceInKm,
       );
@@ -130,6 +155,11 @@ class GasStation {
         fuel: ParisTime.parse(json[fuel.updatedAtJsonKey]?.toString()),
     };
 
+    final Map<FuelType, DateTime?> outSince = {
+      for (final fuel in FuelType.values)
+        fuel: ParisTime.parse(json[fuel.outOfStockSinceJsonKey]?.toString()),
+    };
+
     return GasStation(
       id: json['id']?.toString() ?? '$address-$city',
       address: address,
@@ -152,6 +182,11 @@ class GasStation {
             service.toString(),
       ],
       outOfStockFuels: _outOfStockFuelsOf(json),
+      outOfStockSinceByFuel: outSince,
+      longOutOfStockFuels: {
+        for (final MapEntry(key: fuel, value: date) in outSince.entries)
+          if (date != null && readAt.difference(date) > _longOutAfter) fuel,
+      },
       oldPriceFuels: {
         for (final MapEntry(key: fuel, value: date) in updatedAt.entries)
           if (date != null && readAt.difference(date) > _oldAfter) fuel,
